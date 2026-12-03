@@ -24,10 +24,12 @@
   window.__sePaywall = true;
 
   /* ---------- SETTINGS ---------- */
-  var BUY_URL = '';                          // e.g. 'https://gavin.gumroad.com/l/shiftengine'  (empty = paywall OFF)
+  var BUY_URL = 'https://976280580532.gumroad.com/l/shiftengine';  // Gumroad product (empty = paywall OFF)
   var PRICE_TEXT = 'A$9.99, one-off';        // shown on the buttons; match the Gumroad price
   var TRIAL_DAYS = 28;                       // one full roster cycle
-  var CODE_HASHES = [];                      // sha256 hex of each valid UPPER-CASE unlock code
+  var CODE_HASHES = [                       // sha256 hex of each valid UPPER-CASE unlock code
+    '3f9ffe606af22cc07884fea0dc015e1d8abefd5c56f9d82f8a8cd6f79c62235a'  // code #1, on the Gumroad receipt (3 Dec 2026)
+  ];
   var FKEY = 'ultimate-shift-engine.founder';
   var PKEY = 'ultimate-shift-engine.pro';    // set to {pro:true,at:'YYYY-MM-DD'} once unlocked
 

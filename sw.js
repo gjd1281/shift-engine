@@ -11,7 +11,7 @@
      else
 */
 
-var VERSION = 'v7-2026-12-03';
+var VERSION = 'v8-2026-12-03';
 var CACHE = 'shift-engine-' + VERSION;
 
 var ASSETS = [
@@ -21,7 +21,7 @@ var ASSETS = [
   './crib.js',
   './crib-banter.js',
   './growth.js?v=3',
-  './paywall.js?v=1',
+  './paywall.js?v=2',
   './manifest.webmanifest',
   './icon-192.png'
   // add './backup.js' and './leaderboard.js' here when you commit them
