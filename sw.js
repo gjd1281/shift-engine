@@ -20,7 +20,7 @@ var ASSETS = [
   './attachments.js',
   './crib.js',
   './crib-banter.js',
-  './growth.js?v=2',
+  './growth.js?v=3',
   './manifest.webmanifest',
   './icon-192.png'
   // add './backup.js' and './leaderboard.js' here when you commit them

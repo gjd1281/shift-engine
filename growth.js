@@ -3,15 +3,22 @@
    ----------------------------------------------------------------------------
    WHAT:  Two growth features, bolted on like the other add-ons (one
           <script> tag in index.html, nothing inside index.html changes):
-            1. FOUNDING CREW — anyone using the app on or before FOUNDER_CUTOFF
-               is stamped a Founding Crew member on this phone, free for life.
-               A small gold "★ Founding Crew" badge shows under the header.
+            1. FOUNDING CREW — phones that ALREADY had the app set up before
+               this file shipped (Gavin's original roll-out) are stamped
+               Founding Crew, free for life, with a gold badge under the
+               header. Brand-new phones are stamped founder:false (they'll
+               be asked to pay once the paywall is switched on).
             2. SEND TO A MATE — a button beside it that opens the iPhone
                share sheet (Messages, Messenger, WhatsApp…) with the app link
                and a short pitch. Falls back to copying the link.
-   WHY:   Gavin's plan (3 Dec 2026): keep the app free for everyone already on
-          it, grow it crew-to-crew, and only charge new users for a Pro tier
-          later. The cutoff turns "free for life" into a reason to share now.
+   WHY:   Gavin's call (3 Dec 2026): "paid from start" for new users, free
+          for the people he already rolled it out to.
+   HOW IT KNOWS WHO'S EXISTING: on the first run, an existing user's phone
+          already holds the main settings key ('ultimate-shift-engine.v1').
+          A new phone doesn't (main settings only save after the first tap).
+          FOUNDER_CUTOFF is a safety net: an existing user who doesn't open
+          the app until after that date isn't auto-stamped (Gavin can give
+          them a free unlock code instead).
    WHERE: Its own slim row directly under the header (not inside it) so the
           "The Ultimate / Shift Engine" title never gets squeezed or wraps,
           even on a 320px iPhone SE.
@@ -31,7 +38,8 @@
   window.__seGrowth = true;
 
   /* ---------- SETTINGS (the only lines you'd normally change) ---------- */
-  var FOUNDER_CUTOFF = '2027-01-31';          // last day to join free for life (YYYY-MM-DD)
+  var FOUNDER_CUTOFF = '2027-01-31';          // last day an EXISTING phone can be auto-stamped (YYYY-MM-DD)
+  var MAIN_KEY = 'ultimate-shift-engine.v1';  // the app's own settings key (read only, never written here)
   var APP_URL = 'https://gjd1281.github.io/shift-engine/';
   var FKEY = 'ultimate-shift-engine.founder'; // separate key, see DATA note above
 
@@ -62,9 +70,12 @@
      ISO dates compare correctly as plain strings, so no Date maths needed.
      The badge only shows if the stamp actually SAVED, so a phone with
      storage blocked is never promised something it won't remember. */
+  function hadSettings() { try { return localStorage.getItem(MAIN_KEY) !== null; } catch (e) { return false; } }
   var stamp = getStamp();
-  if (!stamp && todayISO() <= FOUNDER_CUTOFF) {
-    var fresh = { founder: true, since: todayISO() };
+  if (!stamp) {
+    // First run of growth.js on this phone: decide once, then never again.
+    var existing = hadSettings() && todayISO() <= FOUNDER_CUTOFF;
+    var fresh = { founder: existing, since: todayISO() };
     if (setStamp(fresh)) stamp = fresh;
   }
   var isFounder = !!(stamp && stamp.founder === true);
@@ -108,7 +119,7 @@
     badge.addEventListener('click', function () {
       var since = nice(stamp.since);
       toast('You\'re Founding Crew' + (since ? ' (since ' + since + ')' : '') +
-        '. Free for life on this phone. Mates who join by ' + nice(FOUNDER_CUTOFF) + ' get the same.', 5000);
+        '. Thanks for being one of the first. It\'s free for life on this phone.', 5000);
     });
     wrap.appendChild(badge);
   }
@@ -120,9 +131,8 @@
   share.className = 'gr-share'; share.type = 'button';
   share.textContent = 'Send to a mate';
   var url = APP_URL + '?ref=mate';
-  var text = 'Shift Engine: free roster wheel, pay check and ticket wallet built by an operator for shift workers. ' +
-    (todayISO() <= FOUNDER_CUTOFF ? 'Free for life if you\'re on it by ' + nice(FOUNDER_CUTOFF) + '. ' : '') +
-    'Add it to your home screen: ';
+  var text = 'Shift Engine: roster wheel, pay check and ticket wallet for shift workers, built by a Bowen Basin operator. ' +
+    'Open it and add it to your home screen: ';
   share.addEventListener('click', function () {
     if (navigator.share) {
       navigator.share({ title: 'The Ultimate Shift Engine', text: text, url: url }).catch(function () { /* user cancelled */ });
