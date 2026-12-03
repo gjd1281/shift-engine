@@ -1,0 +1,134 @@
+/* ============================================================================
+   paywall.js — The Ultimate Shift Engine: FREE TRIAL → PAID UNLOCK
+   ----------------------------------------------------------------------------
+   WHAT:  New users get the whole app free for TRIAL_DAYS (one full 28-day
+          roster cycle — "a taste"), with a small countdown strip. After
+          that, a full-screen card asks them to buy, and they type the unlock
+          code from their receipt to carry on. Founding Crew (stamped by
+          growth.js) never see any of this.
+   WHY:   Gavin's call (3 Dec 2026): paid app for new users, give people a
+          taste first, free for life for his original roll-out.
+   DORMANT UNTIL SET UP: does NOTHING while BUY_URL is empty. Switch on by
+          filling BUY_URL (the Gumroad product link) and CODE_HASHES.
+   CODES: Only SHA-256 hashes of unlock codes live here (this repo is public),
+          so reading the code doesn't reveal a working code. Codes are
+          compared trimmed + UPPER-CASE. To add a code: sha256 of the
+          upper-case code, lower-case hex, into CODE_HASHES.
+   DEPENDS ON: growth.js (loaded first) for the stamp in FKEY:
+          { founder: true|false, since: 'YYYY-MM-DD' }. 'since' = trial start.
+   FAIL-SAFE: storage blocked / no stamp / no crypto → never locks anyone out.
+   ============================================================================ */
+(function () {
+  'use strict';
+  if (window.__sePaywall) return;           // run once only
+  window.__sePaywall = true;
+
+  /* ---------- SETTINGS ---------- */
+  var BUY_URL = '';                          // e.g. 'https://gavin.gumroad.com/l/shiftengine'  (empty = paywall OFF)
+  var PRICE_TEXT = 'A$9.99, one-off';        // shown on the buttons; match the Gumroad price
+  var TRIAL_DAYS = 28;                       // one full roster cycle
+  var CODE_HASHES = [];                      // sha256 hex of each valid UPPER-CASE unlock code
+  var FKEY = 'ultimate-shift-engine.founder';
+  var PKEY = 'ultimate-shift-engine.pro';    // set to {pro:true,at:'YYYY-MM-DD'} once unlocked
+
+  if (!BUY_URL) return;                                         // dormant
+  if (document.body.classList.contains('viewmode')) return;     // mate viewing a shared roster
+
+  /* ---------- helpers ---------- */
+  function read(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  // whole days between two YYYY-MM-DD dates (local, DST-safe via Math.round)
+  function daysBetween(a, b) {
+    var p = a.split('-').map(Number), q = b.split('-').map(Number);
+    return Math.round((new Date(q[0], q[1] - 1, q[2]) - new Date(p[0], p[1] - 1, p[2])) / 86400000);
+  }
+  function sha256Hex(str) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    });
+  }
+
+  /* ---------- who gets what ---------- */
+  var stamp = read(FKEY);
+  if (!stamp || stamp.founder === true) return;                 // founder, or unknown (fail-safe)
+  if ((read(PKEY) || {}).pro === true) return;                  // already paid
+  if (typeof stamp.since !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(stamp.since)) return;
+  var used = daysBetween(stamp.since, todayISO());
+  var left = TRIAL_DAYS - used;
+
+  /* ---------- styles (pw- prefix, theme variables with fallbacks) ---------- */
+  var css = document.createElement('style');
+  css.textContent =
+    '.pw-strip{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;padding:9px 12px;' +
+      'border-radius:12px;background:var(--surface-2,#1d1a28);border:1px solid var(--line,#333);font-size:13px}' +
+    '.pw-strip b{color:var(--text,#fff)}' +
+    '.pw-btn{font-family:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:9px 14px;cursor:pointer;' +
+      'background:linear-gradient(96deg,#f5c542,#e0a526);color:#1a1405;text-decoration:none;display:inline-block;white-space:nowrap}' +
+    '.pw-over{position:fixed;inset:0;z-index:9998;background:rgba(8,6,14,.96);display:flex;align-items:center;justify-content:center;padding:22px}' +
+    '.pw-card{max-width:380px;width:100%;background:var(--surface,#15121f);border:1px solid var(--line,#333);border-radius:18px;padding:24px;color:var(--text,#fff)}' +
+    '.pw-card h2{margin:0 0 8px;font-size:22px;line-height:1.2}' +
+    '.pw-card p{margin:0 0 16px;color:var(--muted,#aaa);font-size:14px;line-height:1.5}' +
+    '.pw-card .pw-btn{width:100%;text-align:center;font-size:16px;padding:14px}' +
+    '.pw-row{display:flex;gap:8px;margin-top:18px}' +
+    '.pw-row input{flex:1;min-width:0;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line,#444);' +
+      'background:var(--surface-2,#1d1a28);color:var(--text,#fff);text-transform:uppercase}' +
+    '.pw-row button{font:inherit;font-weight:700;padding:0 14px;border-radius:10px;border:1px solid var(--line,#444);background:var(--surface-2,#1d1a28);color:var(--text,#fff)}' +
+    '.pw-msg{min-height:20px;margin-top:10px;font-size:13px;color:#f08a8a}';
+  document.head.appendChild(css);
+
+  /* ---------- unlock-code box (used on both the strip and the lock card) ---------- */
+  function codeBox(onDone) {
+    var wrap = document.createElement('div');
+    wrap.innerHTML = '<div class="pw-row"><input placeholder="Unlock code" autocomplete="off" autocapitalize="characters" aria-label="Unlock code">' +
+      '<button type="button">Unlock</button></div><div class="pw-msg" role="status"></div>';
+    var input = wrap.querySelector('input'), btn = wrap.querySelector('button'), msg = wrap.querySelector('.pw-msg');
+    function tryCode() {
+      var code = input.value.trim().toUpperCase();
+      if (!code) { msg.textContent = 'Type the code from your receipt.'; return; }
+      if (!window.crypto || !crypto.subtle) { msg.textContent = 'This browser can\'t check codes. Open the app in Safari.'; return; }
+      sha256Hex(code).then(function (h) {
+        if (CODE_HASHES.indexOf(h) === -1) { msg.textContent = 'That code didn\'t match. Check it and try again.'; return; }
+        write(PKEY, { pro: true, at: todayISO() });
+        onDone();
+      });
+    }
+    btn.addEventListener('click', tryCode);
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') tryCode(); });
+    return wrap;
+  }
+
+  /* ---------- during the trial: a slim countdown strip under the growth row ---------- */
+  function showStrip() {
+    var strip = document.createElement('div');
+    strip.className = 'pw-strip';
+    strip.innerHTML = '<span>Free trial: <b>' + left + ' day' + (left === 1 ? '' : 's') + ' left</b></span>';
+    var buy = document.createElement('a');
+    buy.className = 'pw-btn'; buy.href = BUY_URL; buy.target = '_blank'; buy.rel = 'noopener';
+    buy.textContent = 'Unlock ' + PRICE_TEXT.split(',')[0];
+    strip.appendChild(buy);
+    var after = document.querySelector('.gr-wrap') || document.querySelector('header');
+    if (after && after.parentNode) after.parentNode.insertBefore(strip, after.nextSibling);
+  }
+
+  /* ---------- after the trial: full-screen lock card ---------- */
+  function showLock() {
+    var over = document.createElement('div');
+    over.className = 'pw-over';
+    over.setAttribute('role', 'dialog'); over.setAttribute('aria-modal', 'true');
+    over.innerHTML = '<div class="pw-card">' +
+      '<h2>Your free trial\'s done</h2>' +
+      '<p>Hope Shift Engine earned its spot on your home screen. Unlock it for good and keep your roster, pay checks, tickets and docs. Everything you\'ve saved is still here.</p>' +
+      '<a class="pw-btn" target="_blank" rel="noopener"></a>' +
+      '<p style="margin:14px 0 0">Bought it? Your unlock code is on your receipt.</p></div>';
+    var buy = over.querySelector('.pw-btn');
+    buy.href = BUY_URL; buy.textContent = 'Unlock for ' + PRICE_TEXT;
+    over.querySelector('.pw-card').appendChild(codeBox(function () { over.remove(); }));
+    document.body.appendChild(over);
+  }
+
+  if (left > 0) showStrip(); else showLock();
+})();
