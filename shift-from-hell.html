@@ -1,0 +1,688 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Shift From Hell</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one phone column. A sticky shift clock and gauges sit over a pit scene whose sky moves
+   from dusk to dawn, then the radio call and big glove-sized choices. Single dark look on purpose:
+   it's a night shift, so it stays night whatever the viewer's theme. */
+:root{
+  --coal:#14120f; --bench:#221e19; --dust:#3a342c; --ash:#a79d8c; --paper:#efe8da;
+  --hivis:#ff7a1a; --tape:#d9dcc9; --good:#8fce6b; --bad:#ff5a4d;
+  --f-display:"Big Shoulders Stencil Display","Arial Narrow",Impact,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--coal);color:var(--paper)}
+body{font:16px/1.5 var(--f-body);min-height:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--coal)}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+
+/* The reflective hi-vis tape: the page's one loud element, used only at the top of screens. */
+.tape{height:14px;background:repeating-linear-gradient(135deg,var(--hivis) 0 18px,var(--tape) 18px 26px,var(--hivis) 26px 44px);margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)))}
+
+/* ---------- title screen ---------- */
+h1{font:900 clamp(3.6rem,20vw,6.2rem)/.88 var(--f-display);letter-spacing:.01em;margin:22px 0 10px;color:var(--hivis);text-wrap:balance}
+.lede{margin:0 0 16px;max-width:62ch}
+.card{border:1px solid var(--dust);background:var(--bench);padding:14px}
+.card h2{font:600 .74rem var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ash);margin:0 0 8px}
+.prestart{display:grid;gap:6px;margin:0;padding:0;list-style:none;font-size:.95rem}
+.prestart li{display:grid;grid-template-columns:86px 1fr;gap:8px}
+.prestart b{font:600 .8rem var(--f-mono);color:var(--tape);padding-top:2px}
+.stack{display:grid;gap:12px}
+
+/* ---------- sticky gauges ---------- */
+.hud{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--coal);padding-block:8px;border-bottom:1px solid var(--dust)}
+.clockrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.clock{font:900 2rem/1 var(--f-display);color:var(--hivis);font-variant-numeric:tabular-nums}
+.left{font:400 .76rem var(--f-mono);color:var(--ash)}
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:6px}
+.g{min-width:0}
+.g label{display:flex;justify-content:space-between;gap:6px;font:400 .72rem var(--f-mono);color:var(--ash)}
+.g label b{color:var(--paper);font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:7px;background:var(--dust);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--tape);transition:width .35s ease}
+.bar.low i{background:var(--bad)}
+.bar.tn i{background:var(--hivis)}
+
+/* ---------- pit scene ---------- */
+.scene{display:block;width:100%;height:auto;max-width:100%;margin-block:10px 12px;border:1px solid var(--dust)}
+.rain{display:none}
+.storm .rain{display:block}
+.flash{animation:flash 5s infinite}
+@keyframes flash{0%,91%,95%,100%{opacity:0}92%,94%{opacity:.55}}
+.flicker{animation:flick 2.6s infinite}
+@keyframes flick{0%,60%,100%{opacity:1}64%{opacity:.25}68%{opacity:.9}72%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.flash,.flicker{animation:none}.flash{opacity:0}.bar i{transition:none}}
+
+/* ---------- radio call and choices ---------- */
+.ch{font:600 .76rem var(--f-mono);letter-spacing:.06em;color:var(--hivis);margin:0 0 2px}
+h2.ev{font:700 1.9rem/1.05 var(--f-display);margin:0 0 8px;text-wrap:balance}
+.txt{margin:0 0 14px;max-width:62ch}
+.choices{display:grid;gap:8px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
+.choice{text-align:left;background:var(--bench);border:1px solid var(--dust);border-left:5px solid var(--hivis);padding:13px 14px;min-height:56px;width:100%}
+.choice:hover{background:var(--dust)}
+.go{font:900 1.5rem var(--f-display);letter-spacing:.03em;background:var(--hivis);color:var(--coal);border:0;padding:13px 18px;width:100%}
+.go:hover{background:var(--tape)}
+.ghost{background:none;border:1px solid var(--dust);color:var(--ash);padding:10px 14px;width:100%;font-size:.92rem}
+.deltas{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0;list-style:none}
+.deltas li{font:600 .8rem var(--f-mono);border:1px solid currentColor;padding:2px 7px}
+.up{color:var(--good)} .down{color:var(--bad)}
+.inc{border:1px solid var(--bad);color:var(--paper);padding:8px 10px;margin:0 0 14px;font-size:.92rem}
+.inc b{color:var(--bad);font:600 .74rem var(--f-mono);letter-spacing:.1em;display:block}
+
+/* ---------- crew row and tools ---------- */
+.crew{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:7px;font:600 .72rem var(--f-mono)}
+.crew .hi{color:var(--good)} .crew .lo{color:var(--bad)} .crew .mid{color:var(--ash)}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.tool{background:none;border:1px solid var(--dust);color:var(--tape);padding:9px 8px;font:600 .8rem var(--f-mono);min-height:44px}
+.tool:disabled{color:var(--dust);cursor:default}
+.choice small{display:block;margin-top:5px;font:400 .76rem var(--f-mono);color:var(--tape)}
+.chat{font:400 .82rem var(--f-mono);color:var(--ash);border-top:1px solid var(--dust);padding-top:10px;margin:14px 0 0}
+.haul{animation:haul 16s linear -7s infinite}
+@keyframes haul{from{transform:translateX(-310px)}to{transform:translateX(330px)}}
+
+/* ---------- hands-on challenges ---------- */
+.timer{height:9px;background:var(--dust);margin:0 0 10px;overflow:hidden}
+.timer i{display:block;height:100%;background:var(--hivis)}
+.walk{display:block;width:100%;max-width:100%;height:auto;background:#1b1813;border:1px solid var(--dust);touch-action:manipulation}
+.walk .spot{fill:transparent;cursor:pointer}
+.walk .ring{fill:none;stroke-width:4}
+.big{font:900 2.1rem var(--f-display);width:100%;min-height:130px;background:var(--bench);border:2px solid var(--dust);color:var(--ash);touch-action:manipulation}
+.big.live{background:var(--hivis);color:var(--coal);border-color:var(--hivis)}
+.eyes{position:relative;height:230px;background:linear-gradient(#14151c 0 45%,#332c23 45%);overflow:hidden;border:1px solid var(--dust);touch-action:manipulation;cursor:pointer;width:100%;display:block;padding:0}
+.lid{position:absolute;left:0;right:0;height:50%;background:#050403}
+.lid.t{top:0;transform-origin:top} .lid.b{bottom:0;transform-origin:bottom}
+.eyes span{position:absolute;inset:auto 0 12px;text-align:center;font:600 .86rem var(--f-mono);color:var(--tape);z-index:2}
+.snd{background:none;border:0;color:var(--ash);font:400 .78rem var(--f-mono);padding:8px 0;text-align:left;text-decoration:underline}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.badges li{font:600 .76rem var(--f-mono);border:1px solid var(--dust);padding:3px 7px;color:var(--dust)}
+.badges li.on{color:var(--coal);background:var(--tape);border-color:var(--tape)}
+@media (prefers-reduced-motion:reduce){.haul{animation:none;transform:translateX(0)}}
+
+/* ---------- end-of-shift report ---------- */
+.rank{font:900 clamp(2.6rem,13vw,4.2rem)/.92 var(--f-display);color:var(--hivis);margin:18px 0 8px;text-wrap:balance}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat span{display:block;font:400 .72rem var(--f-mono);color:var(--ash)}
+.stat b{font:700 1.7rem/1.1 var(--f-display);font-variant-numeric:tabular-nums}
+.log{margin:0;padding:0;list-style:none;display:grid;gap:7px;font-size:.9rem}
+.log li{display:grid;grid-template-columns:46px 1fr;gap:6px}
+.log time{font:400 .78rem var(--f-mono);color:var(--ash);padding-top:2px}
+.log .bad{color:var(--bad)}
+.note{font-size:.8rem;color:var(--ash);margin:0}
+#share{width:100%;min-height:96px;background:var(--bench);color:var(--paper);border:1px solid var(--dust);font:.8rem var(--f-mono);padding:8px}
+</style>
+
+<div class="wrap" id="app" aria-live="polite"></div>
+
+<script>
+/* ==========================================================================
+   SHIFT FROM HELL
+   What: a 12-hour night shift text game. You're the fill-in supervisor at a
+         fictional Bowen Basin open cut and each hour brings a new mess.
+   Why:  short replayable runs on a phone, with a different shift order each
+         time, written so the right call on site is usually the right call here.
+   How it plays:
+     * Four numbers: SAFETY, CREW, YOU (fatigue) and TONNES against a target.
+     * SAFETY, CREW or YOU at zero ends the shift early. Each has its own ending.
+     * Some choices roll the dice, and some come back to bite later: a choice
+       can queue a follow-up event for a later hour (the "after" field).
+     * CREW MEMORY: Davo, Shazza, Trev, Kev and Mick each remember your calls.
+       Trust earns tip-offs on risky choices and extra tonnes; lose it and they
+       go slow on you.
+     * TOOLS: two thermoses (fatigue) and two calls to Angela (shows the effects).
+     * CHALLENGES: walkaround, reversing truck and 3am eyelids. Played with your
+       thumbs, they break up the reading and change the numbers.
+     * MODES: Tonight's Shift is the same draw and luck for anyone playing that
+       date, so mates can compare. Also Random and the harder Full Moon.
+   Non-obvious:
+     * Effects are hidden until you choose. That's the whole game.
+     * Everything is plain data in EVENTS below, so a new event is one object.
+     * The Mt Misery mine and all its people are invented.
+   ========================================================================== */
+
+/* ---------- constants ---------- */
+const TARGET = 24000;                 // tonnes needed for a full-target shift
+const HOURS = 12;                     // 18:00 to 06:00, one decision per hour
+const STORE = 'shift-from-hell-v2';   // v1 saves don't carry tools or crew memory
+const CREW = {davo: 'Davo', shazza: 'Shazza', trev: 'Trev', kev: 'Kev', mick: 'Mick'};
+const NAMES = {s: 'Safety', c: 'Crew', y: 'You', t: 'Tonnes'};
+// Sky colour per hour: top and bottom of the gradient. Runs dusk, night, then first light.
+const SKY = [['#6a3a2a','#e0793a'],['#3a2730','#8a4a3a'],['#1c1a26','#3a2a30'],['#12131c','#1f1d24'],['#0d0f17','#171720'],['#0b0d14','#14151c'],
+             ['#0a0c12','#12131a'],['#0a0c12','#12131a'],['#0b0d14','#14151c'],['#0e1119','#191a22'],['#161a26','#2a2a33'],['#2a3244','#5c5350'],['#6d7f95','#e8b27a']];
+
+/* ---------- story data ----------
+   Effects: s = safety, c = crew, y = you, t = tonnes.
+   A choice has out + fx, or roll {p, win, lose} for a dice call (p = chance of win).
+   inc = logged as an incident. after = {ev, in} queues a follow-up event "in" hours away. */
+const FIXED = {
+  prestart: {title: 'Prestart', ch: 'CRIB ROOM · 18:00', text: "The regular supervisor went home with gastro at 5pm, so the white ute is yours. Twenty-two people stare at you over instant coffee. Superintendent Graham has left a sticky note on the board: \"24kt tonight. No excuses. G.\"", choices: [
+    {t: 'Run the full prestart. Hazards first, tonnes last.', out: "Twenty minutes. Davo yawns twice, but Shazza mentions the soft spot on ramp 4 nobody had told you about.", fx: {s: 8, c: 3, t: -400}},
+    {t: "Keep it quick. \"Same as last night, be careful, let's go.\"", out: "Trucks roll early and Graham would love it. Ramp 4's soft spot stays a secret, for now.", fx: {s: -6, t: 600}, after: {ev: 'ramp4', in: 3}},
+    {t: 'Ask the crew what\'s actually giving them grief.', out: "Silence, then everyone at once. You've got a list of nine things and, oddly, some respect.", fx: {c: 10, s: 3, y: -3, t: -200}}]},
+  crib: {title: 'Midnight Crib', ch: 'CRIB ROOM · 00:00', text: "Half the crew is in the crib room when someone opens the fridge. Big Trev's camp pie is gone. Trev is six foot five and has been awake since Tuesday. The room goes very quiet.", choices: [
+    {t: 'Buy peace. Hand over your own sandwich.', out: "Trev eats it in two bites and nods. You're hungry until sunrise, but the room breathes out.", fx: {c: 8, y: -7}},
+    {t: 'Hold a formal investigation.', out: "You take statements. Young Kev cracks under questioning and confesses. Crib runs ten minutes over and it's the best night anyone's had in years.", fx: {c: 12, t: -500, y: -2}},
+    {t: '"Crib\'s over, back on the gear."', roll: {p: .4, win: {out: "Trev stares for a long moment, then goes. The tonnes keep coming and nobody says a word to you.", fx: {t: 500, c: -6}}, lose: {out: "Trev goes, still furious, and clips a windrow on his first pass. Nobody's hurt. It all goes in the book.", fx: {c: -12, s: -8}, inc: 'Excavator contact with windrow during a heated crib dispute'}}}]},
+  handover: {title: 'Handover', ch: 'CH 1 · ANGELA, DAY SHIFT · 05:00', text: "Day shift's supervisor rings early. \"Anything I need to know before I take it?\" You've got an hour left and a whole night's worth of things you could mention.", choices: [
+    {t: 'Tell her everything, warts and all.', out: "It takes fifteen minutes and it isn't flattering. \"Good handover,\" she says, which from Angela is a marriage proposal.", fx: {s: 10, y: -3, t: -200}},
+    {t: 'Give her the highlights and leave the mess out.', roll: {p: .5, win: {out: "She doesn't ask. You've got away with it, and you know exactly what that's worth.", fx: {y: 3}}, lose: {out: "Her first truck finds the problem you skipped, at a walking pace, thank God. Your phone rings before you reach the gate.", fx: {s: -14, c: -4}, inc: "Known hazard left out of the shift handover"}}},
+    {t: 'Push for one last big hour of tonnes first.', out: "Everyone digs like it's a grand final. The last hour flies, the scales look great, and your handover is three words long.", fx: {t: 1800, s: -8, c: -3, y: -4}}]},
+};
+
+const CHAINED = {
+  ramp4: {title: 'Ramp 4 Lets Go', ch: 'CH 3 · DAVO', text: "\"Boss, ramp 4's gone to custard. The road edge just dropped out under me. I've still got all me wheels. Mostly.\" Nobody mentioned this at prestart. Well, they would have.", choices: [
+    {t: 'Close the ramp and send the grader and a surveyor.', out: "An hour of long way round. Nobody ends up on their side.", fx: {s: 5, t: -900}},
+    {t: 'Tell them to hug the inside and keep hauling.', roll: {p: .45, win: {out: "It holds. The whole crew knows it was luck and they tell you so.", fx: {t: 300, c: -6, s: -5}}, lose: {out: "A loaded truck slumps into the soft edge and sits there at an ugly angle. Driver climbs out shaken. The next few hours are recovery and paperwork.", fx: {s: -24, c: -12, t: -1400}, inc: 'Loaded truck slumped on a failed road edge at ramp 4'}}}]},
+  blowout: {title: 'That Tyre', ch: 'CH 3 · SHAZZA', text: "\"Bang like a bloody bomb on the haul road. It's that truck with the tyre you were told about.\" A six-figure tyre is now confetti, and the driver wants a word with you.", choices: [
+    {t: 'Stop the road, check him over, own the call.', out: "He's rattled but fine. You tell the crew it was your call. It costs you, but they remember it.", fx: {s: -8, c: 5, y: -8, t: -900}, inc: 'Tyre failure after a reported defect was left running'},
+    {t: 'Blame maintenance for not chasing it.', out: "Mick the fitter hears this on channel 3. Mick has the only key to the good coffee. So much for that.", fx: {s: -10, c: -16, t: -900}, inc: 'Tyre failure after a reported defect was left running'}]},
+  kevsleep: {title: 'Kev Nods Off', ch: 'CH 3 · TREV', text: "\"Young Kev just drifted across the road. Woke up on the rumble of the windrow, I reckon.\" You'd sent him back out earlier when he said he was cooked.", choices: [
+    {t: 'Park him now, stand-down, and report it honestly.', out: "You sit with him, get him checked, and write down exactly what happened, including your part.", fx: {s: -6, c: 6, t: -600, y: -6}, inc: "Microsleep at the wheel after a fatigue report wasn't acted on"},
+    {t: 'Quiet word and a Red Bull. Keep it off the books.', roll: {p: .3, win: {out: "Nobody says anything. Kev hardly looks at you for the rest of the shift.", fx: {c: -8, s: -8, y: -6}}, lose: {out: "Kev tells his mum, his mum rings the union, and the union rings Graham. This one's going to take a while.", fx: {s: -18, c: -14, y: -14}, inc: 'Microsleep at the wheel kept off the record'}}}]},
+  numbers: {title: 'The Audit Email', ch: 'PHONE · GRAHAM', text: "\"Those tonnes you reported at ten don't match the truck scales. Want to walk me through that?\" Graham has a spreadsheet open. You can hear it.", choices: [
+    {t: 'Fess up. You rounded up, heavily.', out: "A long silence. \"Right. Don't do that again.\" You've used up your one free one.", fx: {y: -10, t: -700}},
+    {t: 'Blame a calibration fault on the scales.', roll: {p: .25, win: {out: "\"Hm.\" He buys it, somehow. You'll be thinking about that at 3am for years.", fx: {y: -6}}, lose: {out: "Mick calibrated those scales this morning, and he's standing next to Graham. There goes your weekend.", fx: {y: -22, c: -10, t: -700}}}}]},
+  lights: {title: 'Darkness On Bench 6', ch: 'CH 3 · SHAZZA', text: "\"That lighting plant you said would last has run dry. I can't see my own blade up here.\" The dozer's working near an edge and it's pitch black.", choices: [
+    {t: 'Pull the dozer back until the light is running.', out: "Twenty lost minutes and one annoyed dozer operator. Everyone goes home.", fx: {s: 3, t: -500}},
+    {t: 'Tell her to work off the machine lights.', roll: {p: .5, win: {out: "She gets through it, swearing every metre, and she won't be doing you another favour.", fx: {c: -8, s: -6}}, lose: {out: "The blade's over a crest before she sees it. She stops with a metre to spare and gets straight on the radio. That goes on the HPI register.", fx: {s: -24, c: -12, t: -500}, inc: 'Dozer near-miss at a crest with no lighting'}}}]},
+};
+
+const POOL = [
+  {id: 'truckfire', title: 'Smoke Under The Hood', ch: 'CH 3 · DAVO', text: "\"Getting a bit of smoke up the front of 11, Boss. Smells like a barbecue. There's a fire bottle, and I reckon I could have a look.\"", choices: [
+    {t: '"Shut down, get out, get upwind. Emergency call now."', out: "He's 50 metres away when the fire suppression dumps. The ERT gets it out, the truck's a write-off for a week, and Davo's fine.", fx: {s: 8, t: -900, c: 3, y: -3}},
+    {t: '"Park it clear of the road, then have a look from a distance."', out: "It's a hydraulic line weeping on the turbo. He catches it in time. You'd have hated explaining that if it hadn't gone that way.", fx: {s: -4, t: -500}},
+    {t: '"Get it to the workshop, it\'s only five minutes."', roll: {p: .4, win: {out: "It makes it, just. Mick looks at the scorched line, then you, and says nothing for an uncomfortably long time.", fx: {s: -10, c: -5}}, lose: {out: "It goes up on the ramp with Davo still climbing down the ladder. He's singed and furious, and the road's shut for hours.", fx: {s: -30, c: -14, t: -1700}, inc: 'Truck fire after the driver was told to keep going'}}}]},
+  {id: 'newbloke', title: 'The New Bloke', ch: 'CH 3 · MICK', text: "\"Labour hire's sent us a fella for the grader. Nice lad. Mentions he's done mostly 'cane work'. His ticket's a photo on his phone of what might be a ticket.\"", choices: [
+    {t: 'Don\'t let him touch it until training records check out.', out: "He spends the night cleaning the crib room and tells you it's the best job he's had. The road gets a bit rough without a grader.", fx: {s: 8, t: -500}},
+    {t: 'Put him with Shazza on a buddy system on a quiet bench.', out: "Shazza's unimpressed, but he's a quick learner. You put in the paperwork in the morning and you do it properly.", fx: {s: 2, t: -200, y: -3}},
+    {t: 'A grader\'s a grader. Send him out.', roll: {p: .5, win: {out: "He grades a road, and he grades most of a windrow too. It's all fixable, and nobody's dead.", fx: {s: -8, t: 200, c: -4}}, lose: {out: "He grades straight into a light vehicle's path with the blade out wide. It stops an arm's length short.", fx: {s: -24, c: -8, t: -500}, inc: 'Unverified operator near miss with a light vehicle'}}}]},
+  {id: 'origin', title: 'Origin Breaks Out', ch: 'CH 3 · SHAZZA', text: "\"Davo reckons the Maroons have never been robbed by a ref in their lives. Tell him he's kidding himself.\" Eight operators pile in on channel 3. It's the channel you need for emergencies.", choices: [
+    {t: 'Move it to channel 7 and offer a slab to the best argument.', out: "Channel 3 goes quiet in seconds, and channel 7 becomes the best radio show in Queensland. You've somehow bought the slab.", fx: {c: 10, s: 3, y: -2}},
+    {t: '"Radio silence on 3, or you\'re all on rehab."', out: "It works and it's correct. Nobody laughs for an hour, and you can feel it.", fx: {s: 4, c: -6}},
+    {t: 'Get on and back Queensland. Loudly.', out: "It's the most popular thing you've done all night. It takes a good four minutes before you find out Mick was trying to call you.", fx: {c: 7, s: -7, y: 3}}]},
+  {id: 'smoke', title: 'Hot Spot On The Spoil', ch: 'CH 3 · TREV', text: "\"Got a wisp coming off the old coal in the east wall, and there's a smell like a struck match. Could be nothing. It never is.\"", choices: [
+    {t: 'Pull back upwind, get gas readings, and call the environment on-call.', out: "It's a known spon com heating and the readings stay low. Your report helps days plan a dig-out. You hear a proper thanks, which is rare.", fx: {s: 9, t: -700, y: -3}},
+    {t: 'Dump a few loads of cover on it and report it at handover.', out: "That's standard enough. It settles the smoke for tonight, though the trucks you've used would've made better money on coal.", fx: {s: 2, t: -400}},
+    {t: 'Leave it, and keep Trev on the good dig.', roll: {p: .5, win: {out: "The wind changes, the wisp fades. You got lucky and Trev knows it.", fx: {s: -6, t: 300, c: -3}}, lose: {out: "Trev opens up the face and it flares. He's got a cab full of fumes for 30 seconds and a very bad cough. He's off to the medic.", fx: {s: -26, c: -12, t: -800}, inc: 'Operator exposed to fumes from a reported heating'}}}]},
+  {id: 'hotwater', title: 'Trouble At Home', ch: 'YOUR PHONE · 20:40', text: "A text from home. \"Hot water system's burst. Water coming through the laundry. Where's the shut-off?\" You know exactly where it is. Your phone's meant to be in the ute, and you're meant to be watching a ramp.", choices: [
+    {t: 'Hand the radio to the leading hand and make a two minute call.', out: "Tap's behind the Hills Hoist. Sorted. Two minutes and your head's back on the job.", fx: {y: 4, t: -80}},
+    {t: 'Reply with one thumb while you drive to the ramp.', roll: {p: .6, win: {out: "Message sent, nothing hit. You're not proud of that.", fx: {y: 2, s: -4}}, lose: {out: "You look up with the ute well over the centre line and Davo's truck filling the windscreen. He's already stopped. He saw the whole thing.", fx: {s: -18, c: -8, y: -8}, inc: 'Supervisor distracted by phone on a haul road'}}},
+    {t: 'Ignore it and deal with it at knock-off.', out: "You're thinking about the laundry floor for the next four hours. It's a very expensive floor.", fx: {y: -12}}]},
+  {id: 'bogged', title: 'Grader Bogged', ch: 'CH 3 · MICK', text: "\"Your grader's sat in the drain up to its axles. Driver's tried a bit of everything, including what I told him not to. I've got a dozer and a very long chain, and an opinion.\"", choices: [
+    {t: 'Rig it properly: rated gear, exclusion zone, Mick runs it.', out: "It takes an hour. A rated strap and a bored crowd at a safe distance. It pops out with a noise like a boot from mud.", fx: {s: 7, t: -600, c: 2}},
+    {t: 'Leave it, get a machine to fix the road and sort it on days.', out: "It's a cheap answer tonight and an annoying one tomorrow. The road's a bit bumpy, and Angela's going to have thoughts.", fx: {t: -250, c: -2}},
+    {t: 'Chain it to the dozer and yank it now.', roll: {p: .5, win: {out: "It comes out first go, and every person in the pit knows that was the wrong way to do it.", fx: {s: -8, t: -100, c: -3}}, lose: {out: "The chain lets go. A shackle goes through the side of the lighting plant at head height. No one's standing there, by luck alone.", fx: {s: -32, c: -14, t: -700}, inc: 'Recovery chain failure, shackle thrown across the work area'}}}]},
+  {id: 'fog', title: 'Fog In The Pit', storm: false, ch: 'CH 1 · CONTROL', text: "It's rolled in off the dam in about ten minutes. You can see your bonnet and a suggestion of a windrow. Trucks are starting to bunch up at the shovel.", choices: [
+    {t: 'Stand down until you can see 100 metres. Everyone parks up.', out: "It burns off in 40 minutes. Half the crew get a nap, and the other half get into a chat about Origin.", fx: {s: 8, t: -1000, y: 2, c: 3}},
+    {t: 'One-way running with spacing and low speed.', out: "It's a slow, tense hour. Drivers call their position every intersection. It's textbook, and you've aged a year.", fx: {s: 2, t: -500, y: -4}},
+    {t: 'Keep the normal cycle. They know the road.', roll: {p: .5, win: {out: "They do know the road. The tonnes hold and everyone's jaw hurts.", fx: {t: 200, s: -9, c: -5}}, lose: {out: "Two trucks meet nose to nose at an intersection at walking pace, close enough to read each other's rego. There's silence on the radio.", fx: {s: -24, c: -9, t: -700}, inc: 'Near collision at an intersection in fog'}}}]},
+  {id: 'overtime', title: 'A Word About The Roster', ch: 'CRIB ROOM · TREV', text: "\"Fellas want to know if it's true days are getting a 12-hour RDO swap and we're not. Union bloke's asking. I told him you'd be straight with us.\" You don't actually know.", choices: [
+    {t: '"I don\'t know. I\'ll find out and tell you by Friday."', out: "It's a boring answer, and they believe it. Trev nods. Now you've got to do it.", fx: {c: 7, y: -2}},
+    {t: '"Nah, that\'s just a rumour."', roll: {p: .5, win: {out: "It turns out it was just a rumour. You'll never know how close that was.", fx: {c: 3}}, lose: {out: "Davo's already got the email on his phone. He reads it out on channel 7. The crib room goes cold.", fx: {c: -18, y: -6}}}},
+    {t: '"Take it up with Graham."', out: "They will. Graham's going to ring you about it, at home. And they've worked out you're not on their side.", fx: {c: -9, y: 1}}]},
+  {id: 'tyre', title: 'Funny Looking Tyre', ch: 'CH 3 · DAVO', text: "\"Truck 14's got a cut in the sidewall I could post a letter through. Might be nothing. Mick reckons he can't look at it for an hour.\"", choices: [
+    {t: 'Park truck 14 until Mick has seen it.', out: "You lose a truck for an hour. Mick takes one look and whistles through his teeth. It would've let go.", fx: {s: 6, c: 3, t: -600}},
+    {t: 'Run it empty to the workshop now.', out: "Slow and sensible. It costs a bit of cycle time, and Mick has it up on stands before crib.", fx: {s: 3, t: -300, y: -2}},
+    {t: 'Keep it going till crib, then look.', out: "Truck 14 keeps hauling and the tonnes look good on your little screen.", fx: {t: 600, s: -6}, after: {ev: 'blowout', in: 2}}]},
+  {id: 'kev', title: 'Kev Is Cooked', ch: 'CH 3 · YOUNG KEV', text: "\"Boss, sorry. Third night, baby's teething, and I keep catching myself blinking too long. Am I allowed to say that?\"", choices: [
+    {t: '"Good on you for saying it. Come in, you\'re done driving."', out: "You're a truck down, and word gets round the pit that it's OK to speak up.", fx: {s: 8, c: 8, t: -800}},
+    {t: 'Swap him onto the water cart for an easy hour with a break first.', out: "A coffee, a walk and a slower job. It's not perfect, but he's sharper and still working.", fx: {s: 3, c: 4, t: -300, y: -2}},
+    {t: '"Mate, everyone\'s tired. Wind the window down."', out: "\"Yep. No worries.\" He doesn't sound like there's no worries.", fx: {t: 300, c: -5, s: -6}, after: {ev: 'kevsleep', in: 2}}]},
+  {id: 'graham', title: 'Graham Wants A Number', ch: 'PHONE · GRAHAM, 22:04', text: "\"I'm in bed but I've got the dashboard open. You're behind. What number can I give the GM in the morning?\" The real number is not one he'll like.", choices: [
+    {t: 'Give him the honest number and the reason.', out: "\"Hm. Fix it.\" Click. You feel about two kilos lighter.", fx: {y: 3, c: 2}},
+    {t: 'Round it up a fair bit. You can catch up.', out: "\"That's more like it.\" He hangs up happy. You've got a number to chase now.", fx: {y: 4}, after: {ev: 'numbers', in: 3}},
+    {t: 'Don\'t answer, and blame reception.', out: "He rings four more times. It's a pit, reception's fair enough. It works for now, though your stomach doesn't agree.", fx: {y: -5}}]},
+  {id: 'storm', title: 'Weather Off The Range', storm: true, ch: 'CH 1 · CONTROL', text: "Lightning on the range, heading your way. The radar says 15 minutes. The Trigger Action Plan says stand down at 10km. You've got a hot dig and you're behind.", choices: [
+    {t: 'Stand everyone down at 10km, by the book.', out: "It hits right on time. Crews sit in their cabs and watch the show. It's a lost hour, and a pretty one.", fx: {s: 8, c: 3, t: -1200, y: 2}},
+    {t: 'Dig until the first strike inside 5km.', roll: {p: .55, win: {out: "You squeeze out 20 more minutes. It feels clever until you see Shazza's face.", fx: {t: 300, s: -6, c: -6}}, lose: {out: "A strike hits the bench above the excavator. Trev's fine. Trev's language is a matter for HR.", fx: {s: -26, c: -14, t: -1300}, inc: 'Lightning strike close to a working excavator'}}}]},
+  {id: 'greasy', title: 'Greasy Roads', storm: true, ch: 'CH 3 · DAVO', text: "\"Water cart's been a bit keen on the main haul. It's like driving on a wet bar of soap. I just went sideways for a bit, it was lovely.\"", choices: [
+    {t: 'Cut the road speed and bring the grader out.', out: "It's slower for an hour, and the only thing sliding now is your tonnes.", fx: {s: 6, t: -600}},
+    {t: 'Have a word with the water cart driver.', out: "\"Sorry boss, I was thinking about the footy.\" It'll dry out soon enough. Probably.", fx: {s: -3, c: 1}},
+    {t: 'Leave it, they\'re all grown adults.', roll: {p: .55, win: {out: "Everyone creeps around it and nothing happens. The drivers notice you didn't care.", fx: {c: -6, s: -3, t: 200}}, lose: {out: "A truck slides into the windrow at low speed. The windrow does its job, and now you've got to explain why it had to.", fx: {s: -18, c: -8, t: -700}, inc: 'Truck slid into windrow on an over-watered haul road'}}}]},
+  {id: 'snake', title: 'Passenger In The Cab', ch: 'CH 3 · SHAZZA, VERY CALM', text: "\"Boss. There is a brown snake on my dash. It is looking at me. I am parked up. I would like a change of career.\"", choices: [
+    {t: 'Get her out the far door, tag the dozer and call the snake catcher.', out: "He's from Biloela and he's thrilled. It takes 90 minutes. Her cab comes back snakeless, and she comes back at her own pace.", fx: {s: 5, c: 6, t: -500}},
+    {t: 'Send Big Trev with a shovel.', out: "Trev looks at you and says \"No\", then walks away. That's a fair call, and everyone heard it.", fx: {c: -5, t: -150}},
+    {t: 'Ask if she can finish the push first.', out: "There's a pause on the radio that goes for about a year. Then a click. Nobody on channel 3 talks to you for a while.", fx: {c: -14, s: -5, y: -4}}]},
+  {id: 'roos', title: 'Roo Convention', ch: 'CH 3 · DAVO', text: "\"Got about 30 roos on the main haul by the dam. They're not moving. One of them's got a look about him.\"", choices: [
+    {t: 'Slow everything and wait them out.', out: "Fifteen minutes of 200-tonne trucks giving way to wildlife. The big one gives Davo a nod on the way past.", fx: {s: 3, t: -350, c: 3}},
+    {t: 'Send the light vehicle with its beacon to shoo them.', out: "That's you, in the ute, flashing lights and yelling at kangaroos at 9pm. It works, and it's on the dashcam forever.", fx: {t: -100, y: -3, c: 5}},
+    {t: 'Tell the drivers to lean on the horn and keep moving.', roll: {p: .6, win: {out: "They clear off in a huff and the road's clear.", fx: {t: 100}}, lose: {out: "One big fella doesn't move. Your only comfort is the truck wins. Everyone feels sick about it and the driver needs a minute.", fx: {s: -6, c: -9, t: -300}}}}]},
+  {id: 'contractor', title: 'The Mystery Ute', ch: 'CH 3 · TREV', text: "\"There's a white ute with no flag and no beacon pulled up behind me dig. Bloke's on his phone. I nearly backed over him.\"", choices: [
+    {t: 'Stop the dig and get him out of there, then find out who he is.', out: "He's a contractor who followed his GPS to a pump. He's now a very pale contractor. You send the near miss up the line.", fx: {s: 7, c: 4, t: -400, y: -2}},
+    {t: 'Tell Trev to chase him off and keep digging.', roll: {p: .6, win: {out: "The horn does it. You never do find out who he was, and that bothers you for a while.", fx: {s: -5, t: 100}}, lose: {out: "He reverses the wrong way, right into a truck's blind spot. A driver stops two metres short. Your phone starts ringing.", fx: {s: -24, c: -6, t: -700}, inc: 'Unauthorised light vehicle in a truck blind spot'}}}]},
+  {id: 'lightplant', title: 'Lighting Plant Low', ch: 'CH 3 · SHAZZA', text: "\"Lighting plant on bench 6 is sipping fumes. Fuel truck's two hours away unless someone goes for it.\"", choices: [
+    {t: 'Drive a jerry out yourself.', out: "You spend 40 minutes in a ute with diesel on your boots, and you're in everyone's good books.", fx: {c: 6, y: -7}},
+    {t: 'Move the dozer to a lit bench until fuel arrives.', out: "Sensible and a bit slow. Shazza's happy to dodge the dark.", fx: {s: 2, t: -300}},
+    {t: 'She\'ll last. Fuel truck can get it on its round.', out: "It probably will. The needle's probably just being dramatic.", fx: {t: 100}, after: {ev: 'lights', in: 2}}]},
+  {id: 'highwall', title: 'A Crack In The Highwall', ch: 'CH 3 · TREV', text: "\"You'll want to see this. There's a tension crack up top of the highwall I don't remember being there at the start of shift. About the width of me thumb.\"", choices: [
+    {t: 'Pull everyone back and call the on-call geotech.', out: "She's not thrilled at 2am. She arrives, measures, and keeps that area closed. She says a word you hadn't heard an engineer use.", fx: {s: 12, c: 3, t: -1500, y: -3}},
+    {t: 'Set a bigger exclusion zone and work the far end.', out: "It's a half-measure, but a thought-through one. Tonnes slow and nobody's under it. You put in the report for days.", fx: {s: 4, t: -600, y: -3}},
+    {t: 'Spray a mark on it. Check again at crib.', roll: {p: .5, win: {out: "It hasn't moved at crib. You'd like to say you knew that. You did not.", fx: {s: -8, t: 200, y: -6}}, lose: {out: "A truckload of rock comes off onto the bench 40 metres from Trev. That's a High Potential Incident, the Inspector's number gets dialled, and your night is over in all but name.", fx: {s: -36, c: -16, t: -2000}, inc: 'Highwall failure after a tension crack was reported'}}}]},
+  {id: 'babies', title: "Davo's Wife", ch: 'CH 3 · DAVO', text: "\"Boss, Tash just rang. Waters broke, three weeks early. It's two hours to Rocky Base. I know we're short.\"", choices: [
+    {t: '"Go. Drive to the speed limit. Ring us when it\'s out."', out: "You're a truck down for the night. You also hear Trev tell someone \"she's alright, this new boss\".", fx: {c: 12, t: -1000}},
+    {t: 'Go one better. Get security to drive him so he doesn\'t do it tired.', out: "It takes ten extra minutes of phone calls. He's in the hospital carpark at 11. It's a girl, 3.1 kilos, named after his nan.", fx: {c: 14, s: 4, t: -1000, y: -3}},
+    {t: '"Can you see out till crib?"', out: "He looks at the radio for a long time. He stays, and he drives like he's on another planet. The whole pit hears about it.", fx: {c: -22, s: -8, t: 200}}]},
+  {id: 'inspector', title: 'Surprise Inspector', ch: 'GATEHOUSE · 01:40', text: "\"Boss, got a Mines Inspector at the gate. Says she was passing.\" Nobody's passing at 1:40am. She wants to see your prestart records and a fatigue log.", choices: [
+    {t: 'Hand it all over, gaps and all. Walk her round.', out: "She finds two things and writes them down. She also says you're the first bloke tonight who didn't try to give her a coffee and change the subject.", fx: {s: 8, y: -7, t: -300}},
+    {t: 'Send her to the office while you tidy the paperwork.', roll: {p: .35, win: {out: "She reads the lot and nods. You feel about nine years older.", fx: {y: -8}}, lose: {out: "Your pen's still wet when she picks it up. \"Interesting.\" That's the worst word in the language.", fx: {s: -20, y: -18}, inc: 'Records altered during an Inspector visit'}}},
+    {t: 'Offer her a camp pie.', out: "She declines. Trev, who's standing behind you, looks at the pie, then at you, for a long moment.", fx: {c: -4, y: -3}}]},
+  {id: 'cable', title: 'Who Parked On That', ch: 'CH 3 · MICK', text: "\"Someone's put a truck across the trailing cable on the shovel. It's still live. No bangs yet. Nobody move, yeah?\"", choices: [
+    {t: 'Freeze the area, isolate and test before anyone moves.', out: "Forty minutes, one lock on one hasp and a very careful reverse. Mick gives you a tiny nod, which is the most he's ever given anyone.", fx: {s: 10, t: -800, c: 2}},
+    {t: 'Have the driver reverse off it slowly.', roll: {p: .55, win: {out: "It rolls off with nothing but a nasty scuff on the cable. Mick won't look at you.", fx: {s: -8, c: -6, t: -100}}, lose: {out: "The cable's damaged and it trips the feeder with a noise no one enjoys. The driver's unhurt. He doesn't drive again tonight.", fx: {s: -30, c: -10, t: -1500}, inc: 'Truck ran over a live shovel trailing cable'}}}]},
+  {id: 'wrongdump', title: 'Wrong Hole', ch: 'CH 3 · YOUNG KEV', text: "\"Boss, quick one. Is the coal meant to go on the waste dump? Only I've just done four loads there. Asking for me.\"", choices: [
+    {t: 'Laugh, then get the loader out to fix it now.', out: "Kev's fine, the coal's recoverable, and his new nickname is settled before morning. Nobody will ever let this go.", fx: {c: 7, t: -500}},
+    {t: 'Quietly mark the load and put it in the report.', out: "It's a tidy fix for days to sort out. It stays honest, though the day shift crew won't thank you.", fx: {t: -200, y: -2}},
+    {t: 'Blast him on open channel.', out: "It feels good for four seconds. Everyone goes quiet and now no one's going to tell you when they muck up.", fx: {c: -13, s: -7}}]},
+  {id: 'test', title: 'Random Test', ch: 'GATEHOUSE · 02:15', text: "The drug and alcohol testers have turned up. Big Trev blows a tiny positive. He swears it's the mouthwash, and he's your only excavator operator tonight.", choices: [
+    {t: 'Stand him down by the book and retest, whatever it costs.', out: "The retest comes back zero. It was the mouthwash. You lose the digger for 45 minutes, and Trev respects you for not trying to fudge it.", fx: {s: 7, c: 3, t: -1000}},
+    {t: 'Let him finish his run, then test him at crib.', out: "Testers look at you. You look at the testers. Then they ask for your name, and how to spell it.", fx: {s: -18, y: -10, c: -3}, inc: 'Non-negative test result ignored and operator left working'},
+    {t: 'Train up a trainee on the digger to fill in.', out: "It's slow and it's a learning experience for everyone within 50 metres.", fx: {s: -6, t: -700, c: 1}}]},
+  {id: 'crusher', title: 'Tooth In The Crusher', ch: 'CH 2 · CRUSHER', text: "\"Crusher's stopped. There's a bucket tooth jammed in it, as big as a Labrador. We could barbecue on what it's done to the liners.\"", choices: [
+    {t: 'Lock it out, permit it, and get fitters in safely.', out: "Ninety minutes, a good isolation and a good photo. You stockpile in the meantime.", fx: {s: 5, t: -1100, y: -2}},
+    {t: 'Ask if a long bar might shift it. Just a quick poke.', roll: {p: .3, win: {out: "It shifts and nobody's hurt. Mick says you should never say that sentence again. He's right.", fx: {s: -14, t: -200, c: -6}}, lose: {out: "The bar kicks back and breaks a fitter's wrist. You drive the ambulance route yourself, then sit in the car park for a while.", fx: {s: -38, c: -22, y: -12, t: -1200}, inc: 'Fitter injured clearing a jam without isolation'}}},
+    {t: 'Divert trucks to the ROM stockpile and let days sort it.', out: "You've kept the wheels turning and handed someone else a problem. It's legal, and tomorrow's lot hate you.", fx: {t: -500, s: 2}}]},
+  {id: 'radio', title: 'Hot Mic', ch: 'CH 3 · EVERYONE', text: "Someone's sat on their radio. For the last six minutes the whole pit's been hearing Davo's detailed thoughts on the new roster, and on you.", choices: [
+    {t: 'Wait, then say "That\'s a fair point about the roster, Davo."', out: "A horrified silence, then a laugh out of every cab on site. Davo brings you a coffee and can't look you in the eye.", fx: {c: 12, y: 3}},
+    {t: 'Cut in and clear the channel.', out: "It's the right call, since no one could've called a real emergency on that channel. You'll hear about the roster again.", fx: {s: 2, c: 1}},
+    {t: 'Have him in the office at crib.', out: "You've made your point and made an enemy with a 200-tonne truck.", fx: {c: -9, y: -2}}]},
+  {id: 'microwave', title: 'Crib Room Fire', ch: 'CH 3 · YOUNG KEV', text: "\"Boss, slight thing. Someone's put a foil tray in the microwave. There's a bit of a... the alarm's going. It's more smoke than fire. Mostly.\"", choices: [
+    {t: 'Muster everyone by the plan and call it in.', out: "It's a 20 minute muster for a burnt lasagne. You do it properly, and your head count comes back one short: Trev, asleep in his truck. You've learned something useful.", fx: {s: 6, c: 2, t: -500}},
+    {t: 'Grab the extinguisher yourself, then ring it in.', out: "You've got a white crib room, a dead microwave and a dry-powder lasagne. Kev says he'll pay for it. He won't.", fx: {s: -2, c: 5, y: -4, t: -100}},
+    {t: 'Tell Kev to open a window.', out: "The alarm stops and then it starts again. Then the smell reaches the car park, and everyone's lunch tastes of it till Friday.", fx: {c: -7, s: -7}}]},
+  {id: 'short', title: 'Two Trucks Down', ch: 'CH 3 · MICK', text: "\"Bad news. 09's got a hydraulic leak and 22's lost its air-con. It's still 28 degrees in those cabs at this hour. Which do you want first?\"", choices: [
+    {t: 'Park both, get them both fixed.', out: "You're two trucks down and the cycle's nice and quick now, with no queue at the shovel. It's not as bad as you'd feared.", fx: {s: 4, c: 3, t: -800}},
+    {t: 'Fix the leak, and run 22 with short rotations and water.', out: "Good compromise. The drivers swap every hour and grumble at normal levels.", fx: {c: 1, t: -300, y: -3}},
+    {t: 'Run both till they fall over.', out: "A sweaty driver and an oily road. You did get the tonnes up for a bit.", fx: {t: 500, s: -9, c: -9}}]},
+  {id: 'coffee', title: 'Three AM', ch: 'YOUR UTE · 03:00', text: "It's the worst hour there is. You've been parked at the top of the ramp for ten minutes and can't remember driving there. A very persuasive little voice says just shut your eyes for two minutes.", choices: [
+    {t: 'Hand over to the leading hand and take a proper 20 minute nap.', out: "You go down in the first aid room and wake up feeling like a person. Nothing burned down, which is a bit insulting.", fx: {y: 22, t: -200}},
+    {t: 'Get out and walk the bench, talk to the crew.', out: "It's cold air and terrible jokes. You won't call it refreshed, but you're awake and you hear two useful things.", fx: {y: 8, c: 5, s: 2}},
+    {t: 'Two more Red Bulls. It\'s fine.', out: "Your left eye develops its own heartbeat. You've never felt more awake, or less like you.", fx: {y: 5, s: -5}, after: null}]},
+  {id: 'dig', title: 'Sweet Coal', ch: 'CH 3 · TREV', text: "\"Oi. We've hit the good stuff. Lovely clean seam and it's digging like butter. If you leave me on this and pull trucks off rehab, we'll smash the hour. Just saying the pass spacing'll get a bit tight.\"", choices: [
+    {t: 'Add trucks, but keep the spacing and the speed limits.', out: "That's a good hour by any measure. The crew loves a win and you didn't have to cut a corner to get it.", fx: {t: 1000, c: 5}},
+    {t: 'Everything on it. Let it rip.', roll: {p: .6, win: {out: "The scales go silly. A record hour, and a couple of hairy passes at the dig that you pretend not to have seen.", fx: {t: 2000, s: -7, c: 2}}, lose: {out: "Two trucks nearly kiss at the shovel. No contact, but nobody's breathing right for a while. The whole fleet's stood down while you talk.", fx: {s: -22, t: -500, c: -8}, inc: 'Near miss between trucks at the shovel under pressure'}}},
+    {t: 'Stay the course. Rehab needs doing too.', out: "Steady. Graham would have a stroke, but the plan's the plan.", fx: {t: 300, s: 2}}]},
+  {id: 'dust', title: 'Can\'t See A Thing', ch: 'CH 3 · DAVO', text: "\"Dust's so thick on the east haul I just passed Shazza and only knew because she swore at me. Water cart's on crib.\"", choices: [
+    {t: 'Pull the water cart off crib, and give him the time back later.', out: "He's not thrilled until you say he's got a long crib next round. It's clear inside ten minutes.", fx: {s: 5, t: -150, c: -1}},
+    {t: 'Slow the east haul until it\'s back.', out: "Queue at the shovel, no one's game enough to speed. It's right but it's slow.", fx: {s: 4, t: -500}},
+    {t: 'Hang tight, he\'s only got 20 minutes.', roll: {p: .55, win: {out: "Twenty long minutes. Nobody hits anybody.", fx: {s: -5, t: 100}}, lose: {out: "A truck stops dead on the road and the next one sees it late. There's a long skid and two drivers needing a smoke they gave up in 2019.", fx: {s: -20, c: -6, t: -400}, inc: 'Near miss on the east haul in heavy dust'}}}]},
+];
+
+/* ---------- pure game logic (no page access, so it can be tested on its own) ---------- */
+const clamp = v => Math.max(0, Math.min(100, v));
+function shuffle(a, rnd) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* Seeded dice stored in the save. Same seed + same choices = same luck, so mates can compare a shift. */
+function R(g) { return () => { g.r = (g.r + 0x6D2B79F5) | 0; let t = g.r; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hashDate(s) { let h = 7; for (const ch of s) h = Math.imul(h, 31) + ch.charCodeAt(0) | 0; return h; }
+
+/* Builds the night: fixed events at 18:00, midnight and 05:00; the other nine are drawn from the pool.
+   Challenges land on set hours: walkaround 19:00, eyelids 03:00, reversing truck twice at drawn hours. */
+function newGame(opts = {}) {
+  const mode = opts.mode || 'random';
+  const g = {hour: 0, s: 70, c: 65, y: 80, t: 0, slots: [], queue: [], incidents: [], log: [], over: null, phase: 'event', last: null,
+             mode, hard: mode === 'moon', r: opts.seed != null ? opts.seed : (Math.random() * 2e9) | 0, date: opts.date || null,
+             trust: {davo: 0, shazza: 0, trev: 0, kev: 0, mick: 0}, items: {coffee: 2, angela: 2}, reveal: false, order: null, flags: {}, minis: {}};
+  if (g.hard) { g.s = 60; g.c = 55; g.y = 65; g.items = {coffee: 1, angela: 1}; }
+  const rnd = R(g);
+  const pool = shuffle(POOL.map(e => e.id), rnd).slice(0, HOURS - 3); let n = 0;
+  for (let h = 0; h < HOURS; h++) g.slots.push(h === 0 ? 'prestart' : h === 6 ? 'crib' : h === 11 ? 'handover' : pool[n++]);
+  g.minis[1] = 'walk'; g.minis[9] = 'awake';
+  g.minis[3 + Math.floor(rnd() * 3)] = 'stop'; g.minis[[7, 8, 10][Math.floor(rnd() * 3)]] = 'stop';
+  return g;
+}
+const whoOf = e => Object.keys(CREW).find(k => e.ch.toUpperCase().includes(k.toUpperCase())) || null;
+const eventById = id => FIXED[id] || CHAINED[id] || POOL.find(e => e.id === id);
+/* A follow-up that has come due replaces the planned event, but never a fixed one. */
+function currentEvent(g) {
+  const fixed = g.hour === 0 || g.hour === 6 || g.hour === 11;
+  const due = g.queue.find(q => q.at <= g.hour);
+  return !fixed && due ? eventById(due.ev) : eventById(g.slots[g.hour]);
+}
+/* Applies one choice and the hour's passive drift: tiredness, crew memory and the crew's tonnes. */
+function applyChoice(g, idx, rnd = R(g)) {
+  const ev = currentEvent(g), ch = ev.choices[idx];
+  g.queue = g.queue.filter(q => eventById(q.ev) !== ev);
+  let res = ch;
+  if (ch.roll) res = rnd() < ch.roll.p - (g.hard ? .12 : 0) ? ch.roll.win : ch.roll.lose;
+  const fx = {s: 0, c: 0, y: 0, t: 0, ...res.fx};
+  // Whoever made the call remembers how you handled it.
+  const who = whoOf(ev); let moved = 0;
+  if (who) { moved = res.inc || fx.c < 0 ? -1 : fx.c > 0 ? 1 : 0; g.trust[who] = Math.max(-3, Math.min(3, g.trust[who] + moved)); }
+  // The grind: from 01:00 fatigue bites harder. Tonnes follow crew mood and who's on your side.
+  fx.y -= g.hour >= 7 ? 4 : 2;
+  const made = hourlyTonnes(g);
+  fx.t += made;
+  g.s = clamp(g.s + fx.s); g.c = clamp(g.c + fx.c); g.y = clamp(g.y + fx.y); g.t = Math.max(0, g.t + fx.t);
+  if (res.inc) g.incidents.push({hour: g.hour, text: res.inc});
+  if (ch.after) g.queue.push({ev: ch.after.ev, at: g.hour + ch.after.in});
+  g.log.push({hour: g.hour, title: ev.title, choice: ch.t, bad: !!res.inc});
+  g.last = {out: res.out, fx, inc: res.inc || null, who: moved ? {name: CREW[who], up: moved > 0} : null};
+  checkOver(g);
+  g.phase = 'outcome'; g.reveal = false; g.order = null;
+  return g;
+}
+function hourlyTonnes(g) {
+  const vals = Object.values(g.trust);
+  return Math.round(1700 * (0.6 + g.c / 125)) + 90 * vals.filter(v => v >= 2).length - 150 * vals.filter(v => v <= -2).length;
+}
+function checkOver(g) { if (g.s <= 0) g.over = 'safety'; else if (g.c <= 0) g.over = 'crew'; else if (g.y <= 0) g.over = 'you'; }
+function nextHour(g) {
+  g.hour++;
+  if (g.over || g.hour >= HOURS) { g.over = g.over || 'done'; g.phase = 'end'; }
+  else g.phase = g.minis[g.hour] ? 'mini' : 'event';
+  return g;
+}
+/* Result of a thumb challenge. grade runs 0 (blew it) to 1 (nailed it). */
+function finishMini(g, kind, grade, info = {}) {
+  let fx, out, inc = null;
+  if (kind === 'walk') {
+    fx = {s: Math.round(grade * 16 - 6), y: -1};
+    out = grade >= 1 ? 'Every fault found. Davo looks at your list, then at you. "Bit keen, aren\'t ya?" Truck goes to Mick and the crew notices.' : grade >= .5 ? 'You got most of it. Mick finds the rest on his way past and adds a note on your clipboard.' : 'You signed that truck off with faults on it. Mick finds them an hour later, and he brings your clipboard back personally.';
+    if (info.perfect) g.flags.eagle = true;
+  } else if (kind === 'stop') {
+    fx = grade >= 1 ? {s: 3, y: 2} : grade > 0 ? {s: -2, y: -3} : {s: -14, c: -4, y: -5};
+    out = grade >= 1 ? `Horn on, ute moving, ${info.ms}ms. The driver never knew you were in his blind spot, and that's the point. You don't park there again.` : info.early ? 'You panicked and hit the horn before anything moved. The driver hops on channel 3 to ask if you are right, Boss. You move the ute anyway.' : grade > 0 ? `${info.ms}ms. He stopped about a car length off your bullbar. You're going to feel that one for a while.` : 'His tray stops over your bonnet. The driver climbs down white as a sheet. You were parked in his blind spot, and that goes in the book.';
+    if (grade <= 0) inc = 'Near miss: reversing truck and the supervisor\'s parked ute';
+    if (info.ms && info.ms < 450) g.flags.fast = true;
+  } else {
+    fx = grade >= 1 ? {y: 8} : grade > .4 ? {y: -3} : {y: -12, s: -8};
+    out = grade >= 1 ? 'You made it through. Slapped your face, opened the window, and put the worst song you own on loud. You\'re awake.' : grade > .4 ? 'You lost a few seconds there. You\'re not sure how many, and the ute is still parked. Probably time for a walk.' : 'You come to with your forehead on the steering wheel and channel 3 asking where you are. It\'s been eleven minutes.';
+    if (grade <= .4) inc = 'Supervisor asleep at the wheel of a parked ute';
+    if (grade >= 1) g.flags.awake = true;
+  }
+  const full = {s: 0, c: 0, y: 0, t: 0, ...fx};
+  g.s = clamp(g.s + full.s); g.c = clamp(g.c + full.c); g.y = clamp(g.y + full.y);
+  if (inc) g.incidents.push({hour: g.hour, text: inc});
+  g.log.push({hour: g.hour, title: {walk: 'Truck walkaround', stop: 'Reversing truck', awake: 'Staying awake'}[kind], choice: grade >= 1 ? 'Nailed it' : grade > 0.4 ? 'Got through it' : 'Blew it', bad: !!inc});
+  g.last = {out, fx: full, inc, who: null}; delete g.minis[g.hour];
+  checkOver(g); g.phase = 'miniout';
+}
+function afterMini(g) { g.phase = g.over ? 'end' : 'event'; return g; }
+/* Badges earned on this shift (only awarded on a shift you finish). */
+function badgesOf(g) {
+  const done = g.over === 'done', t = Object.values(g.trust);
+  return {Clean: done && !g.incidents.length, Target: done && g.t >= TARGET, 'Eagle eye': !!g.flags.eagle, 'Quick thumb': !!g.flags.fast, 'Wide awake': !!g.flags.awake, 'Crew favourite': done && t.every(v => v >= 0) && t.filter(v => v >= 2).length >= 2};
+}
+/* Final score out of 100. Hitting the target but hurting people can't beat a clean, smaller shift. */
+function scoreOf(g) {
+  const tn = Math.min(1.15, g.t / TARGET);
+  const raw = tn * 40 + g.s * .35 + g.c * .15 + g.y * .10 - g.incidents.length * 8;
+  return g.over === 'done' ? Math.max(0, Math.round(raw)) : Math.max(0, Math.round(raw * .4));
+}
+function rankOf(g) {
+  const sc = scoreOf(g), clean = g.incidents.length === 0;
+  if (g.over === 'safety') return ['Site Shut Down', "The Inspector's put a stop on the pit and it's going to be a long few weeks. Everyone's home, but you won't be getting that white ute back."];
+  if (g.over === 'crew') return ['Crew Walked', "The whole pit's in the crib room and nobody's answering channel 3. Graham's driving in, in his slippers."];
+  if (g.over === 'you') return ['Asleep In The Ute', "Angela found you at first light with your mouth open and the radio still squawking. The leading hand ran the last few hours, and did a fair job."];
+  if (sc >= 78 && clean && g.t >= TARGET) return ['Site Manager Material', "Target hit, no incidents, and the crew would follow you into a dragline bucket. Graham's sticky note says \"OK.\" Frame it."];
+  if (sc >= 66 && clean) return ['Everyone Home, Good Night', "You didn't win every argument with the spreadsheet, but no one's going to remember the tonnes. They'll remember nothing went wrong."];
+  if (g.t >= TARGET && !clean) return ['Tonnes At What Cost', "Graham's thrilled, for now. The incident reports are going to outlive the tonnes by about a decade."];
+  if (sc >= 50) return ['Still Got A Job', "It wasn't pretty, but the sun's up and the trucks are all still shiny side up. Mostly."];
+  return ['See Me Monday', "There's a calendar invite in your inbox titled \"Quick chat\", and it's for 90 minutes."];
+}
+
+/* ---------- saved game and best score (conveniences only; the game works without them) ---------- */
+const load = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+/* ---------- drawing helpers ---------- */
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const clockOf = h => String((18 + h) % 24).padStart(2, '0') + ':00';
+const fmt = n => n.toLocaleString('en-AU');
+
+/* The pit scene is drawn from basic shapes. Sky follows the hour; storm events add rain and lightning. */
+function scene(h, storm, dim) {
+  const [a, b] = SKY[Math.min(h, 12)];
+  const rain = Array.from({length: 26}, (_, i) => `<line x1="${(i * 37) % 600}" y1="${(i * 53) % 110}" x2="${(i * 37) % 600 - 6}" y2="${(i * 53) % 110 + 16}"/>`).join('');
+  return `<svg class="scene ${storm ? 'storm' : ''}" viewBox="0 0 600 170" role="img" aria-label="Open cut pit at ${clockOf(h)}">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${storm ? '#0d1016' : a}"/><stop offset="1" stop-color="${storm ? '#1d222b' : b}"/></linearGradient></defs>
+    <rect width="600" height="170" fill="url(#sky)"/>
+    <path d="M0 74 L90 62 L170 70 L260 52 L350 66 L470 54 L600 68 L600 170 L0 170Z" fill="#191612"/>
+    <path d="M0 96 L140 96 L170 112 L420 112 L452 92 L600 92 L600 170 L0 170Z" fill="#26211b"/>
+    <path d="M0 128 L200 128 L222 142 L380 142 L402 124 L600 124 L600 170 L0 170Z" fill="#332c23"/>
+    <g class="${dim ? 'flicker' : ''}">
+      <path d="M476 92 L476 44" stroke="#6b6355" stroke-width="3"/><rect x="464" y="36" width="24" height="9" fill="#f7efc9"/>
+      <path d="M464 45 L380 112 L560 112 L488 45Z" fill="#f7efc9" opacity=".13"/>
+    </g>
+    <rect y="151" width="600" height="19" fill="#40382c"/>
+    <g class="haul"><rect x="270" y="132" width="34" height="13" fill="#ff7a1a"/><rect x="298" y="124" width="14" height="21" fill="#c75f14"/><circle cx="278" cy="147" r="6" fill="#0c0a08"/><circle cx="304" cy="147" r="6" fill="#0c0a08"/><circle cx="314" cy="138" r="2" fill="#f7efc9"/></g>
+    <g class="rain" stroke="#7d8ea8" stroke-width="1" opacity=".6">${rain}</g>
+    <rect class="rain flash" width="600" height="170" fill="#dfe8ff"/>
+  </svg>`;
+}
+function hud(g) {
+  const hoursLeft = HOURS - g.hour;
+  const bar = (k, label, v) => `<div class="g"><label>${label}<b>${v}</b></label><div class="bar ${v <= 25 ? 'low' : ''}"><i style="width:${v}%"></i></div></div>`;
+  return `<div class="hud"><div class="clockrow"><span class="clock">${clockOf(Math.min(g.hour, 12))}</span><span class="left">${hoursLeft > 0 ? hoursLeft + ' hr to knock-off' : 'knock-off'}</span></div>
+    <div class="gauges">${bar('s', 'SAFETY', g.s)}${bar('c', 'CREW', g.c)}${bar('y', 'YOU', g.y)}
+      <div class="g"><label>TONNES<b>${fmt(g.t)}</b></label><div class="bar tn"><i style="width:${Math.min(100, g.t / TARGET * 100)}%"></i></div></div></div>
+    <div class="crew" aria-label="Crew trust">${Object.keys(CREW).map(k => `<span class="${g.trust[k] >= 1 ? 'hi' : g.trust[k] <= -1 ? 'lo' : 'mid'}">${CREW[k]}${g.trust[k] >= 2 ? ' ▲' : g.trust[k] <= -2 ? ' ▼' : ''}</span>`).join('')}</div></div>`;
+}
+
+/* ---------- sound: built in code, only ever started by a tap ---------- */
+let soundOn = load(STORE + '-sound') !== false, actx = null;
+function tone(freq, dur, type = 'square', vol = .04) {
+  if (!soundOn) return;
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), a = actx.createGain();
+    o.type = type; o.frequency.value = freq; a.gain.value = vol; a.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + dur);
+    o.connect(a); a.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur); } catch (e) {}
+}
+function squelch() {            // two-way radio click and burst of static
+  if (!soundOn) return;
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const n = Math.floor(actx.sampleRate * .16), b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) * .12;
+    const src = actx.createBufferSource(); src.buffer = b; src.connect(actx.destination); src.start(); } catch (e) {}
+}
+
+/* ---------- radio chatter: flavour between hours, no effect on the numbers ---------- */
+const CHATTER = ["Ch 3: Anyone seen my thermos? Green one. It's got a dent. It's got feelings.", "Ch 3: Water cart, you've missed a bit. Yeah, the whole road.", "Ch 7: Davo reckons he could've made the Broncos. Davo's 54 and has a hip.", "Ch 3: Shovel to all trucks, who's been eating Twisties in 19? It's in the air con.", "Ch 3: Is it just me or is that ramp getting steeper every roster?", "Ch 1: Control to all, reminder that the blue ute is not a taxi.", "Ch 3: Young Kev wants to know what a windrow is. He's joking. We think he's joking.", "Ch 7: Mick's got a new lunchbox. We're not allowed to touch the new lunchbox.", "Ch 3: Trev, your bucket's making that noise. Nah, the other noise.", "Ch 3: Saw a dingo on the east dump, looked better rested than me.", "Ch 7: Footy tips are due by Thursday, and Shazza's still winning, somehow.", "Ch 3: How many sleeps till R and R? Don't answer that.", "Ch 1: Whoever left the gate open, the cattle are in the car park again.", "Ch 3: Reckon the coffee's better on days? Nah, same coffee. Better mood."];
+
+/* ---------- screens ---------- */
+let G = null, stopTimers = () => {};
+function render() {
+  stopTimers(); stopTimers = () => {}; window.scrollTo(0, 0);
+  if (!G) return title();
+  if (G.phase === 'event') return evScreen();
+  if (G.phase === 'outcome' || G.phase === 'miniout') return outScreen();
+  if (G.phase === 'mini') return miniScreen();
+  return endScreen();
+}
+const todayKey = () => new Date().toLocaleDateString('en-AU');
+const start = o => { G = newGame(o); save(STORE + '-game', G); squelch(); render(); };
+function title() {
+  const best = load(STORE + '-best'), sv = load(STORE + '-game'), got = load(STORE + '-badges') || {};
+  const allB = ['Clean', 'Target', 'Eagle eye', 'Quick thumb', 'Wide awake', 'Crew favourite'];
+  app.innerHTML = `<div class="tape"></div><h1>Shift From Hell</h1>
+    <p class="lede">Mt Misery Open Cut, Bowen Basin. The supervisor's gone home sick and it's you in the white ute for 12 hours. Get everyone home, keep the crew onside, stay awake and shift 24,000 tonnes if you can.</p>
+    ${scene(1)}
+    <div class="stack">
+      <button class="go" id="daily">Tonight's shift</button>
+      ${sv && !sv.over ? `<button class="ghost" id="resume">Carry on from ${clockOf(sv.hour)}</button>` : ''}
+      <div class="tools"><button class="tool" id="rand">Random shift</button><button class="tool" id="moon">Full Moon (hard)</button></div>
+      <p class="note">Tonight's shift is the same draw and luck for anyone playing today, so you can compare with mates.</p>
+      <div class="card"><h2>Tonight's prestart</h2><ul class="prestart">
+        <li><b>SAFETY</b><span>Hits zero and the Inspector shuts the pit.</span></li>
+        <li><b>CREW</b><span>Hits zero and they all park up in the crib room.</span></li>
+        <li><b>YOU</b><span>Hits zero and you wake up in the ute at dawn.</span></li>
+        <li><b>TONNES</b><span>Graham wants 24,000. Graham's in bed.</span></li>
+        <li><b>PEOPLE</b><span>Crew remember your calls. Mates tip you off on risky ones. Burn them and they go slow.</span></li>
+        <li><b>TOOLS</b><span>Two thermoses to wake you up, and two calls to Angela, who knows how these things end.</span></li>
+      </ul></div>
+      <div class="card"><h2>Badges${best ? ` · best ${best.score}/100, ${esc(best.rank)}` : ''}</h2><ul class="badges">${allB.map(b => `<li class="${got[b] ? 'on' : ''}">${b}</li>`).join('')}</ul></div>
+      <button class="snd" id="snd">Sound: ${soundOn ? 'on' : 'off'}</button>
+      <p class="note">Mt Misery and everyone on it are made up. Don't take your supervising advice from a game.</p>
+    </div>`;
+  document.getElementById('daily').onclick = () => { const d = todayKey(); start({mode: 'daily', seed: hashDate(d), date: d}); };
+  document.getElementById('rand').onclick = () => start({mode: 'random'});
+  document.getElementById('moon').onclick = () => start({mode: 'moon'});
+  document.getElementById('snd').onclick = () => { soundOn = !soundOn; save(STORE + '-sound', soundOn); render(); };
+  const r = document.getElementById('resume'); if (r) r.onclick = () => { G = sv; render(); };
+}
+/* Short words for the odds on a risky call, as a mate would put it. */
+const oddsWords = p => p >= .6 ? 'probably right, boss' : p >= .4 ? 'coin toss, boss' : "wouldn't, if I were you";
+const fxText = f => ['s', 'c', 'y', 't'].filter(k => f[k]).map(k => `${NAMES[k]} ${f[k] > 0 ? '+' : ''}${k === 't' ? fmt(f[k]) : f[k]}`).join(', ') || 'No change';
+function evScreen() {
+  const e = currentEvent(G), who = whoOf(e), tr = who ? G.trust[who] : 0;
+  if (!G.order) G.order = shuffle(e.choices.map((_, i) => i), Math.random);   // random so the safe call isn't always on top
+  const line = i => {
+    const c = e.choices[i]; let small = '';
+    if (G.reveal) small = c.roll ? `Angela: ${Math.max(5, Math.round((c.roll.p - (G.hard ? .12 : 0)) * 100))}% it comes off` : `Angela: ${fxText(c.fx)}`;
+    else if (c.roll && tr >= 1) small = `${CREW[who]}: "${oddsWords(c.roll.p - (G.hard ? .12 : 0))}"`;
+    return `<button class="choice" data-i="${i}">${esc(c.t)}${small ? `<small>${esc(small)}</small>` : ''}</button>`;
+  };
+  app.innerHTML = `${hud(G)}${scene(G.hour, e.storm, e.id === 'lights' || e.id === 'lightplant')}
+    <p class="ch">${esc(e.ch)}</p><h2 class="ev">${esc(e.title)}</h2><p class="txt">${esc(e.text)}${who && tr <= -2 ? ` <span class="warn">${CREW[who]} isn't telling you anything extra tonight.</span>` : ''}</p>
+    <div class="choices">${G.order.map(line).join('')}</div>
+    <div class="tools"><button class="tool" id="coffee" ${G.items.coffee ? '' : 'disabled'}>Thermos ×${G.items.coffee} (You +18)</button><button class="tool" id="angela" ${G.items.angela && !G.reveal ? '' : 'disabled'}>Ring Angela ×${G.items.angela}</button></div>`;
+  app.querySelectorAll('.choice').forEach(b => b.onclick = () => { tone(520, .05); applyChoice(G, +b.dataset.i); save(STORE + '-game', G); render(); });
+  document.getElementById('coffee').onclick = () => { G.items.coffee--; G.y = clamp(G.y + 18); tone(320, .08, 'sine'); save(STORE + '-game', G); const y = window.scrollY; render(); window.scrollTo(0, y); };
+  document.getElementById('angela').onclick = () => { G.items.angela--; G.reveal = true; squelch(); save(STORE + '-game', G); const y = window.scrollY; render(); window.scrollTo(0, y); };
+}
+
+/* ---------- hands-on challenges. Timers are cleared by stopTimers() when the screen changes. ---------- */
+function miniScreen() { const k = G.minis[G.hour]; (k === 'walk' ? walkGame : k === 'stop' ? stopGame : awakeGame)(); }
+const endMini = (kind, grade, info) => { finishMini(G, kind, grade, info); save(STORE + '-game', G); render(); };
+
+/* Truck walkaround: 4 of 8 possible faults are drawn on the truck. Tap them before time runs out. */
+function walkGame() {
+  const spots = [
+    {id: 'tyreF', x: 300, y: 138, r: 32, bad: `<path d="M286 122 L314 150" stroke="#ff5a4d" stroke-width="5"/><path d="M314 124 L296 140" stroke="#ff5a4d" stroke-width="3"/>`, name: 'cut tyre'},
+    {id: 'tyreR', x: 92, y: 138, r: 32, bad: `<path d="M62 168 h60 v-10 h-60z" fill="#1b1813"/><path d="M68 156 q24 16 48 0" fill="none" stroke="#ff5a4d" stroke-width="4"/>`, name: 'flat tyre'},
+    {id: 'oil', x: 214, y: 172, r: 26, bad: `<ellipse cx="214" cy="173" rx="30" ry="6" fill="#5b4bd0" opacity=".85"/>`, name: 'oil leak'},
+    {id: 'beacon', x: 316, y: 26, r: 18, bad: `<rect x="306" y="20" width="20" height="14" fill="#1b1813"/><path d="M308 34 l5 -9 l4 6 l6 -8" stroke="#ff5a4d" stroke-width="3" fill="none"/>`, name: 'smashed beacon'},
+    {id: 'mirror', x: 366, y: 62, r: 18, bad: `<rect x="350" y="46" width="30" height="34" fill="#1b1813"/><path d="M352 52 l5 2" stroke="#b5ad9b" stroke-width="3"/><rect x="358" y="66" width="10" height="16" transform="rotate(38 363 74)" fill="#b5ad9b"/>`, name: 'broken mirror'},
+    {id: 'ladder', x: 268, y: 92, r: 18, bad: `<rect x="258" y="86" width="20" height="10" fill="#1b1813"/>`, name: 'missing ladder rung'},
+    {id: 'rail', x: 302, y: 44, r: 16, bad: `<rect x="290" y="36" width="24" height="10" fill="#1b1813"/><path d="M288 40 l6 -8" stroke="#ff5a4d" stroke-width="3"/>`, name: 'broken handrail'},
+    {id: 'tray', x: 120, y: 40, r: 20, bad: `<circle cx="120" cy="30" r="13" fill="#6a6358"/><circle cx="138" cy="35" r="7" fill="#6a6358"/>`, name: 'rock on the tray rail'},
+  ];
+  const faults = new Set(shuffle(spots.map(s => s.id), R(G)).slice(0, 4));
+  let found = 0, wrong = 0, t = 14, done = false;
+  app.innerHTML = `${hud(G)}<p class="ch" style="margin-top:10px">CH 3 · MICK</p><h2 class="ev">Walk Around Truck 22</h2>
+    <p class="txt">"Sign this off before it goes out. There's four things wrong with it. Tap them." Wrong taps count against you.</p>
+    <div class="timer"><i id="tb" style="width:100%"></i></div>
+    <svg class="walk" id="wk" viewBox="0 0 400 190" role="img" aria-label="Haul truck with faults to find">
+      <path d="M40 106 L250 106 L262 40 L60 34Z" fill="#c75f14"/><path d="M60 34 L262 40 L262 48 L58 42Z" fill="#8d4410"/>
+      <rect x="250" y="56" width="110" height="60" fill="#ff7a1a"/><rect x="306" y="50" width="52" height="38" fill="#ff7a1a"/><rect x="314" y="56" width="36" height="24" fill="#26323c"/>
+      <rect x="282" y="42" width="60" height="4" fill="#d9dcc9"/><rect x="288" y="42" width="3" height="10" fill="#d9dcc9"/><rect x="314" y="42" width="3" height="10" fill="#d9dcc9"/>
+      <rect x="306" y="20" width="20" height="10" rx="3" fill="#ffc23d"/><rect x="310" y="30" width="12" height="4" fill="#6b6355"/>
+      <rect x="360" y="58" width="4" height="16" fill="#6b6355"/><rect x="356" y="54" width="14" height="22" fill="#b5ad9b"/>
+      <g fill="#d9dcc9"><rect x="258" y="76" width="20" height="3"/><rect x="258" y="88" width="20" height="3"/><rect x="258" y="100" width="20" height="3"/><rect x="256" y="72" width="3" height="42"/><rect x="277" y="72" width="3" height="42"/></g>
+      <rect x="30" y="112" width="344" height="12" fill="#4a4136"/>
+      <circle cx="92" cy="138" r="30" fill="#0c0a08"/><circle cx="92" cy="138" r="11" fill="#d9dcc9"/><circle cx="300" cy="138" r="30" fill="#0c0a08"/><circle cx="300" cy="138" r="11" fill="#d9dcc9"/>
+      ${spots.filter(s => faults.has(s.id)).map(s => s.bad).join('')}
+      <g id="marks"></g>
+      ${spots.map(s => `<circle class="spot" data-id="${s.id}" cx="${s.x}" cy="${s.y}" r="${s.r}"/>`).join('')}
+      <rect class="spot" id="bg" x="0" y="0" width="400" height="190" style="display:none"/>
+    </svg>
+    <p class="note" id="wmsg" style="margin-top:8px">0 of 4 found</p>`;
+  const wk = document.getElementById('wk'), marks = document.getElementById('marks');
+  const NS = 'http://www.w3.org/2000/svg';
+  const mark = (s, ok) => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', s.x); c.setAttribute('cy', s.y); c.setAttribute('r', s.r); c.setAttribute('class', 'ring'); c.setAttribute('stroke', ok ? '#8fce6b' : '#ff5a4d'); marks.appendChild(c); };
+  const finish = () => { if (done) return; done = true; clearInterval(iv); const grade = Math.max(0, Math.min(1, (found - wrong * .5) / 4)); setTimeout(() => { if (G && G.phase === 'mini') endMini('walk', grade, {perfect: found === 4 && !wrong}); }, 450); };
+  const seen = new Set();
+  wk.querySelectorAll('.spot[data-id]').forEach(el => el.onclick = () => {
+    if (done || seen.has(el.dataset.id)) return; seen.add(el.dataset.id);
+    const s = spots.find(x => x.id === el.dataset.id), ok = faults.has(s.id);
+    mark(s, ok); ok ? (found++, tone(760, .07)) : (wrong++, tone(140, .15));
+    document.getElementById('wmsg').textContent = `${found} of 4 found${ok ? ': ' + s.name : wrong ? ', ' + wrong + ' wrong' : ''}`;
+    if (found === 4) finish();
+  });
+  const iv = setInterval(() => { t -= .1; const b = document.getElementById('tb'); if (b) b.style.width = Math.max(0, t / 14 * 100) + '%'; if (t <= 0) finish(); }, 100);
+  stopTimers = () => { clearInterval(iv); done = true; };
+}
+
+/* Reversing truck: wait for the reverse lights, then hit the button. Too early counts as a panic. */
+function stopGame() {
+  let state = 'wait', t0 = 0, to1, to2;
+  app.innerHTML = `${hud(G)}<p class="ch" style="margin-top:10px">YOUR UTE · ${clockOf(G.hour)}</p><h2 class="ev">Truck Backing Up</h2>
+    <p class="txt">You've pulled up to check a windrow, and there's a 200-tonner parked ahead of you. Hit the button the moment its reverse lights come on. Not before.</p>
+    <svg class="walk" viewBox="0 0 400 150" aria-hidden="true"><rect width="400" height="150" fill="#0c0d12"/><rect y="118" width="400" height="32" fill="#332c23"/>
+      <rect x="130" y="24" width="140" height="84" fill="#ff7a1a"/><rect x="130" y="24" width="140" height="10" fill="#8d4410"/><circle cx="152" cy="108" r="20" fill="#0c0a08"/><circle cx="248" cy="108" r="20" fill="#0c0a08"/>
+      <circle id="lL" cx="146" cy="72" r="9" fill="#3a1512"/><circle id="lR" cx="254" cy="72" r="9" fill="#3a1512"/></svg>
+    <button class="big" id="hit" style="margin-top:10px">WAIT...</button>`;
+  const hit = document.getElementById('hit');
+  const lights = () => { state = 'live'; t0 = performance.now(); document.getElementById('lL').setAttribute('fill', '#ff3a2a'); document.getElementById('lR').setAttribute('fill', '#ff3a2a'); hit.className = 'big live'; hit.textContent = 'HORN! MOVE!'; tone(880, .6); to2 = setTimeout(() => { if (state === 'live') { state = 'end'; endMini('stop', 0); } }, 1500); };
+  to1 = setTimeout(lights, 1400 + Math.random() * 3000);
+  hit.onclick = () => {
+    if (state === 'wait') { state = 'end'; clearTimeout(to1); endMini('stop', .5, {early: true}); return; }
+    if (state !== 'live') return; state = 'end'; clearTimeout(to2);
+    const ms = Math.round(performance.now() - t0); endMini('stop', ms < 650 ? 1 : .5, {ms});
+  };
+  stopTimers = () => { clearTimeout(to1); clearTimeout(to2); state = 'end'; };
+}
+
+/* 3am eyelids: lids keep closing, faster over time. Tap to force them open and last 9 seconds. */
+function awakeGame() {
+  let lid = .15, t = 0, done = false;
+  app.innerHTML = `${hud(G)}<p class="ch" style="margin-top:10px">YOUR UTE · 03:00</p><h2 class="ev">Stay Awake</h2>
+    <p class="txt">The heater's on and the radio's gone quiet. Keep tapping the windscreen to keep your eyes open until the timer's gone.</p>
+    <div class="timer"><i id="tb" style="width:100%"></i></div>
+    <button class="eyes" id="eye" aria-label="Tap to stay awake"><div class="lid t" id="lt"></div><div class="lid b" id="lb"></div><span>TAP TAP TAP</span></button>`;
+  const lt = document.getElementById('lt'), lb = document.getElementById('lb'), TOTAL = 9;
+  const finish = g => { if (done) return; done = true; clearInterval(iv); endMini('awake', g); };
+  const draw = () => { lt.style.transform = `scaleY(${lid})`; lb.style.transform = `scaleY(${lid})`; };
+  document.getElementById('eye').onclick = () => { lid = Math.max(0, lid - .13); tone(240, .03, 'sine', .02); draw(); };
+  const iv = setInterval(() => {
+    t += .05; lid += .0085 + t * .0018; draw();
+    const b = document.getElementById('tb'); if (b) b.style.width = Math.max(0, (1 - t / TOTAL) * 100) + '%';
+    if (lid >= 1) finish(Math.min(.8, t / TOTAL)); else if (t >= TOTAL) finish(1);
+  }, 50);
+  draw();
+  stopTimers = () => { clearInterval(iv); done = true; };
+}
+function outScreen() {
+  const l = G.last, e = l.fx, mini = G.phase === 'miniout';
+  const chips = ['s', 'c', 'y', 't'].filter(k => e[k]).map(k => `<li class="${e[k] > 0 ? 'up' : 'down'}">${NAMES[k]} ${e[k] > 0 ? '+' : ''}${k === 't' ? fmt(e[k]) : e[k]}</li>`).join('');
+  const chat = CHATTER[(G.hour * 7 + G.t) % CHATTER.length];
+  app.innerHTML = `${hud(G)}${scene(G.hour, false)}
+    <p class="ch">WHAT HAPPENED</p><p class="txt">${esc(l.out)}</p>
+    ${l.inc ? `<div class="inc"><b>INCIDENT REGISTER</b>${esc(l.inc)}</div>` : ''}
+    <ul class="deltas">${chips}${l.who ? `<li class="${l.who.up ? 'up' : 'down'}">${esc(l.who.name)} ${l.who.up ? 'rates that' : "won't forget that"}</li>` : ''}</ul>
+    <button class="go" id="next">${G.over ? 'See how it ended' : mini ? 'Back to it' : G.hour === 11 ? 'Knock off' : 'Next hour: ' + clockOf(G.hour + 1)}</button>
+    ${G.over ? '' : `<p class="chat">${esc(chat)}</p>`}`;
+  document.getElementById('next').onclick = () => { mini ? afterMini(G) : nextHour(G); save(STORE + '-game', G); squelch(); render(); };
+}
+function endScreen() {
+  const [rank, blurb] = rankOf(G), sc = scoreOf(G), best = load(STORE + '-best');
+  if (!best || sc > best.score) save(STORE + '-best', {score: sc, rank});
+  const earned = badgesOf(G), stored = load(STORE + '-badges') || {};
+  Object.keys(earned).forEach(k => { if (earned[k]) stored[k] = true; }); save(STORE + '-badges', stored);
+  const tag = G.mode === 'daily' ? `Tonight's shift ${G.date}` : G.mode === 'moon' ? 'Full Moon' : 'Random shift';
+  // A closing line from whoever you got on with, or fell out with, most.
+  const ks = Object.keys(CREW).sort((a, b) => G.trust[b] - G.trust[a]), fav = ks[0], foe = ks[ks.length - 1];
+  const THANKS = {davo: 'Davo leaves a photo of his new roster on your dash, with "fair point" written on it.', shazza: 'Shazza gives you the nod. People have been waiting years for one of those.', trev: 'There\'s a camp pie on the seat of your ute with your name on it. It\'s from Trev.', kev: 'Young Kev asks if you\'ll be supervising next swing. He looks hopeful.', mick: 'Mick unlocks the good coffee and hands you a cup without a word.'};
+  const GRUDGE = {davo: 'Davo reverses past your ute without a wave.', shazza: 'Shazza says your name in the crib room, the way you say the name of a rash.', trev: 'Trev looks at you the way he looked at that fridge.', kev: 'Young Kev\'s asked his mum to find him another job.', mick: 'Mick has moved the good coffee. You\'ll never find it.'};
+  const epi = (G.trust[fav] >= 1 ? THANKS[fav] + ' ' : '') + (G.trust[foe] <= -1 ? GRUDGE[foe] : '');
+  const shareTxt = `Shift From Hell (${tag}): ${rank}\n${sc}/100 · ${fmt(G.t)} of 24,000 t · ${G.incidents.length} incident${G.incidents.length === 1 ? '' : 's'} · Safety ${G.s}, Crew ${G.c}, You ${G.y}`;
+  app.innerHTML = `<div class="tape"></div><p class="ch" style="margin-top:14px">SHIFT REPORT · ${clockOf(Math.min(G.hour, 12))}</p><div class="rank">${esc(rank)}</div><p class="txt">${esc(blurb)}${epi ? ' ' + esc(epi) : ''}</p>
+    ${scene(Math.min(G.hour, 12))}
+    <div class="stack">
+      <div class="card stats">
+        <div class="stat"><span>SCORE</span><b>${sc}/100</b></div><div class="stat"><span>TONNES</span><b>${fmt(G.t)}</b></div>
+        <div class="stat"><span>SAFETY · CREW · YOU</span><b>${G.s} · ${G.c} · ${G.y}</b></div><div class="stat"><span>INCIDENTS</span><b>${G.incidents.length}</b></div>
+      </div>
+      <button class="go" id="again">Another shift</button>
+      <div class="card"><h2>Badges this shift</h2><ul class="badges">${Object.keys(earned).map(b => `<li class="${earned[b] ? 'on' : ''}">${b}</li>`).join('')}</ul></div>
+      <div class="card"><h2>Your shift log</h2><ul class="log">${G.log.map(l => `<li class="${l.bad ? 'bad' : ''}"><time>${clockOf(l.hour)}</time><span><b>${esc(l.title)}</b>: ${esc(l.choice)}</span></li>`).join('')}</ul></div>
+      <div class="card"><h2>Send it to the boys</h2><textarea id="share" readonly>${esc(shareTxt)}</textarea><button class="ghost" id="copy" style="margin-top:8px">Copy result</button></div>
+    </div>`;
+  save(STORE + '-game', null);
+  document.getElementById('again').onclick = () => { G = null; render(); };
+  const cp = document.getElementById('copy');
+  cp.onclick = () => {
+    const ta = document.getElementById('share');
+    const fall = () => { ta.focus(); ta.select(); cp.textContent = 'Selected. Copy it from the box'; };
+    if (navigator.clipboard) navigator.clipboard.writeText(shareTxt).then(() => cp.textContent = 'Copied', fall); else fall();
+  };
+}
+render();
+</script>
+
+</body></html>

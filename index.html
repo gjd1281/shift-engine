@@ -801,8 +801,10 @@
   </div>
 
   <div class="panel" id="tab-crib">
-    <div class="subtabs" role="tablist">
+    <!-- 15 Dec 2026, Gavin: "Add shift from hell to crib games" -> third sub-tab (grid widened to 3) -->
+    <div class="subtabs" role="tablist" style="grid-template-columns:1fr 1fr 1fr">
       <button role="tab" aria-selected="true" data-sub="play">Load the Trucks</button>
+      <button role="tab" aria-selected="false" data-sub="hell">Shift From Hell</button>
       <button role="tab" aria-selected="false" data-sub="board">Leaderboard</button>
     </div>
 
@@ -826,6 +828,24 @@
           <div class="note" id="bestNote" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
         </div>
       </section>
+    </div>
+
+    <!-- SHIFT FROM HELL (15 Dec 2026): Gavin's night-shift game from 6 Nov (his artifact
+         "Shift From Hell", copied as shift-from-hell.html). It runs in its own frame so its
+         styles and code can't clash with the app's. The frame is only loaded the first time
+         the tab is opened (data-src -> src), so the roster still opens fast. The existing
+         sub-tab code (show #sub-<name>, stop Load the Trucks) handles switching. -->
+    <div class="sub" id="sub-hell">
+      <iframe id="hellFrame" data-src="shift-from-hell.html" title="Shift From Hell"
+        style="display:block;width:100%;height:calc(100vh - 170px);min-height:560px;border:1px solid var(--line);border-radius:12px;background:#14120f"></iframe>
+      <p class="hint" style="margin-top:8px">Your shifts and badges save on this phone.</p>
+      <script>
+        // Load the game the first time its tab is tapped
+        document.querySelector('[data-sub="hell"]').addEventListener('click', function () {
+          var f = document.getElementById('hellFrame');
+          if (!f.getAttribute('src')) f.setAttribute('src', f.getAttribute('data-src'));
+        });
+      </script>
     </div>
 
     <div class="sub" id="sub-board">
@@ -2195,6 +2215,6 @@
      /shift-engine/ on the dashboard. Tap "The Ultimate Shift Engine" title 5 times = don't count
      this phone. Off-site script: sw.js lets it straight through (never cached). -->
 <!-- data-events (15 Dec "Do all"): "Send to a mate" taps and Unlock (buy) taps, counted as events -->
-<script src="stats.js?v=4" data-funnel="shift-engine" data-title=".brand" data-events='{".gr-share":"se-send-to-mate",".pw-btn":"se-unlock-buy"}'></script>
+<script src="stats.js?v=4" data-funnel="shift-engine" data-title=".brand" data-events='{".gr-share":"se-send-to-mate",".pw-btn":"se-unlock-buy","[data-sub=\"hell\"]":"se-crib-shift-from-hell"}'></script>
 <script data-goatcounter="https://duffsway.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 
