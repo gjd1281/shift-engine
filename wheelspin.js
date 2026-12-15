@@ -20,17 +20,23 @@
      preview(k)    update only the centre text while the wheel is moving
    This file only handles the finger, the momentum and the button.
 
-   PAGE SCROLLING: the wheel uses touch-action: pan-y, so a straight up/down
-   swipe still scrolls the page (the browser cancels our drag). Circular or
-   sideways drags turn the wheel. Drags only start on the ring itself, not the
-   centre or the empty corners.
+   PAGE SCROLLING (changed 15 Dec 10:57 after Gavin: "It's very glitchy"):
+   the ring itself now owns the finger (touch-action: none) — with pan-y the
+   iPhone kept grabbing circular drags as page scrolls and the wheel jumped.
+   To scroll the page, swipe on the centre of the wheel (a scroll pad sits
+   there) or anywhere off the wheel.
+
+   15 Dec fixes for "glitchy": (1) touch-action none + centre scroll pad,
+   (2) the date/letter labels stay upright while it spins instead of tipping
+   over and snapping back, (3) flick speed capped and a bit more friction.
    ========================================================================== */
 (function () {
   'use strict';
 
   var MIN_OFF = -365;          // furthest back you can spin (1 year)
   var MAX_OFF = 730;           // furthest ahead (2 years)
-  var FRICTION = 0.95;         // per 16 ms frame: closer to 1 = spins longer
+  var FRICTION = 0.93;         // per 16 ms frame: closer to 1 = spins longer (was .95, felt wild)
+  var MAX_SPEED = 1.2;         // deg per ms: cap on a flick so it can't go haywire
   var STOP_SPEED = 0.01;       // deg per ms: below this the momentum ends
   var TAP_SLOP = 6;            // px of movement before a touch counts as a drag
 
@@ -64,7 +70,14 @@
   paintBar();
 
   /* ---- 2. Finger tracking --------------------------------------------------- */
-  svg.style.touchAction = 'pan-y';              // vertical swipes still scroll the page
+  svg.style.touchAction = 'none';               // the ring owns the finger (see header)
+  // Centre scroll pad: a see-through circle over the middle of the wheel that lets
+  // the page scroll as normal. Taps there did nothing before either (the centre
+  // text ignores taps), so nothing is lost.
+  var pad = document.createElement('div');
+  pad.style.cssText = 'position:absolute;left:30%;top:30%;width:40%;height:40%;border-radius:50%;' +
+    'touch-action:pan-y;z-index:1';
+  ringbox.appendChild(pad);
 
   var drag = null;          // live drag state
   var anim = 0;             // requestAnimationFrame id for momentum / snap
@@ -93,10 +106,26 @@
     var m = /rotate\((-?[\d.]+)deg\)/.exec(sp.style.transform || '');
     return m ? parseFloat(m[1]) : 0;
   }
+  // Every letter/date sits in <g transform="rotate(A x y)"> so it reads upright for the
+  // wheel's resting angle. While turning we add -turn to each, so they stay upright.
+  function grabLabels() {
+    var sp = spinEl(), out = [];
+    if (!sp) return out;
+    var gs = sp.querySelectorAll('g[transform]');
+    for (var i = 0; i < gs.length; i++) {
+      var m = /rotate\((-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\)/.exec(gs[i].getAttribute('transform'));
+      if (m) out.push({ el: gs[i], a: parseFloat(m[1]), x: m[2], y: m[3] });
+    }
+    return out;
+  }
   function show(turn) {
     var sp = spinEl(); if (!sp) return;
     sp.style.transition = 'none';
     sp.style.transform = 'rotate(' + (drag.rot0 + turn).toFixed(2) + 'deg)';
+    for (var i = 0; i < drag.labels.length; i++) {
+      var L = drag.labels[i];
+      L.el.setAttribute('transform', 'rotate(' + (L.a - turn).toFixed(2) + ' ' + L.x + ' ' + L.y + ')');
+    }
     // Clockwise turn brings EARLIER days to the pointer, so the offset goes down.
     var k = clamp(drag.off0 - Math.round(turn / step()));
     if (k !== drag.shown) { drag.shown = k; api.preview(k); }
@@ -116,7 +145,7 @@
     cancelAnimationFrame(anim);
     if (drag && drag.settling) finish(drag.turn);           // grabbed it mid-spin: settle first
     drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, a: angleAt(e.clientX, e.clientY),
-             turn: 0, moved: false, rot0: baseRot(), off0: api.offset(), shown: api.offset(),
+             turn: 0, moved: false, rot0: baseRot(), off0: api.offset(), shown: api.offset(), labels: grabLabels(),
              samples: [{ t: e.timeStamp, turn: 0 }] };
   });
 
@@ -144,7 +173,8 @@
     var s = drag.samples, last = s[s.length - 1], first = s[0];
     for (var i = s.length - 1; i >= 0; i--) { if (last.t - s[i].t > 100) break; first = s[i]; }
     var dt = Math.max(1, last.t - first.t), v = (last.turn - first.turn) / dt;
-    if (e.type === 'pointercancel') v = 0;                  // page took over (vertical scroll)
+    if (e.type === 'pointercancel') v = 0;                  // gesture cancelled by the phone
+    v = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, v));       // tame wild flicks
     momentum(v);
   }
   svg.addEventListener('pointerup', release);
