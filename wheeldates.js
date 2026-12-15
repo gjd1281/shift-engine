@@ -98,6 +98,10 @@
   // Midnight today — comparing at midnight keeps the "closest date" maths
   // stable no matter what time of day the app is opened.
   function todayMidnight() {
+    // 15 Dec 2026 (wheelspin.js): when the wheel has been spun, the day at the
+    // pointer isn't today. index.html puts it in window.SE_WHEEL_BASE, and the
+    // weekdays must count forward from THAT day, or far-ahead dates get the wrong day.
+    if (window.SE_WHEEL_BASE) return new Date(window.SE_WHEEL_BASE.getTime());
     var n = new Date();
     return new Date(n.getFullYear(), n.getMonth(), n.getDate());
   }

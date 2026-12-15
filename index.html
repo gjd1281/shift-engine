@@ -860,6 +860,10 @@
   const LABFILL={D:'var(--ink)',N:'#fff',P:'#fff',O:'var(--home)',T:'#fff'};
   const dayMs=86400000, $=id=>document.getElementById(id);
   let spun=false;
+  /* SPIN TO LOOK AHEAD (15 Dec 2026, Gavin: "Can't see future past the wheel. Make it
+     spinnable like a fidget?"). wheelOff = how many days from today sit at the pointer.
+     0 = normal (today at the top). wheelspin.js changes it through window.seWheel. */
+  let wheelOff=0;
 
   function hx(c){c=c.replace('#','');return[parseInt(c.substr(0,2),16),parseInt(c.substr(2,2),16),parseInt(c.substr(4,2),16)]}
   function hxs(a){return '#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('')}
@@ -966,6 +970,10 @@
   const anchorDate=()=>{const v=$('anchor').value.split('-').map(Number);return new Date(v[0],v[1]-1,v[2])};
   const idxFor=d=>{const n=pattern.length;return((Math.round((d-anchorDate())/dayMs)%n)+n)%n};
   const dateFor=i=>{const t=today();let d=i-idxFor(t);if(d<0)d+=pattern.length;return new Date(t.getTime()+d*dayMs)};
+  // Spin support: the day at the pointer, and segment i's date counted forward from it.
+  // Built with new Date(y,m,d+n) (not +n*dayMs) so daylight-saving days can't slip a date.
+  const wheelBase=()=>{const t=today();return new Date(t.getFullYear(),t.getMonth(),t.getDate()+wheelOff)};
+  const dateForB=i=>{const b=wheelBase();let d=i-idxFor(b);if(d<0)d+=pattern.length;return new Date(b.getFullYear(),b.getMonth(),b.getDate()+d)};
   const fmt=d=>d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
   const money=n=>'$'+n.toLocaleString('en-AU',{minimumFractionDigits:0,maximumFractionDigits:0});
   const money2=n=>'$'+n.toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1039,7 +1047,7 @@
   const RR=98, RSW=24, RD=126;
 
   function drawRing(){
-    const svg=$('ring'),n=pattern.length,ti=idxFor(today());
+    const svg=$('ring'),n=pattern.length,ti=idxFor(wheelBase());   // spin: pointer day, not always today
     const stepA=360/n,gap=Math.min(1.6,stepA*0.16);
     const rot=-(ti*stepA), back=(ti*stepA).toFixed(2);
     const T=THEMES[themeIdx];
@@ -1059,7 +1067,7 @@
       if(i%every===0)
         g+='<g transform="rotate('+back+' '+dx+' '+dy+')"><text x="'+dx+'" y="'+dy+
            '" text-anchor="middle" dominant-baseline="central" class="'+(i===ti?'now':'')+'">'+
-           dateFor(i).getDate()+'</text></g>';
+           dateForB(i).getDate()+'</text></g>';   // spin: dates run forward from the pointer day
     });
     g+='</g>';
     let hub='';
@@ -1111,7 +1119,26 @@
     const home=pattern.filter(x=>x==='O'||x==='T').length;
     const trav=pattern.filter(x=>x==='T').length;
     $('posNote').textContent=home+' days home'+(trav?' ('+trav+' spent driving)':'');
+    if(wheelOff) offsetCore(wheelOff);   // spun away from today: centre shows the pointer day
   }
+  /* Centre of the wheel for a day that isn't today (spin). Only the three centre lines
+     change; the Next / Position cards below stay about today. */
+  function offsetCore(k){
+    const t=today(),d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+k),type=pattern[idxFor(d)];
+    $('coreKicker').textContent=k>0?(k===1?'Tomorrow':'In '+k+' days'):(k===-1?'Yesterday':(-k)+' days ago');
+    $('coreBig').textContent=NAME[type].split(' ')[0];
+    $('coreBig').style.color=CVAR[type];
+    $('coreSub').textContent=d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  }
+  /* Hook for wheelspin.js (the fidget spin). setOffset redraws the ring with day k at the
+     pointer; preview only updates the centre text while the wheel is still moving.
+     SE_WHEEL_BASE tells wheeldates.js / holidays.js which day sits at the pointer. */
+  window.seWheel={
+    days:()=>pattern.length,
+    offset:()=>wheelOff,
+    setOffset:k=>{wheelOff=k;window.SE_WHEEL_BASE=wheelOff?wheelBase():null;drawRing();renderCore();},
+    preview:k=>{if(k) offsetCore(k); else {const o=wheelOff;wheelOff=0;renderCore();wheelOff=o;}}
+  };
   function matchPreset(){
     const s2=pattern.join('');
     presetIdx=PRESETS.findIndex(p=>p.p===s2);
@@ -2156,7 +2183,8 @@
 <script src="attachments.js"></script>
 <script src="crib-banter.js"></script>
 <script src="crib.js"></script>
-<script src="wheeldates.js"></script><script src="holidays.js?v=1"></script>
+<script src="wheeldates.js?v=2"></script><script src="holidays.js?v=2"></script>
+<script src="wheelspin.js?v=1"></script><!-- 15 Dec 2026: spin the wheel to look ahead -->
 <script src="growth.js?v=3"></script>
 <script src="paywall.js?v=2"></script>
 <script src="weather.js?v=1"></script>

@@ -11,7 +11,7 @@
      else
 */
 
-var VERSION = 'v13-2026-12-15';  // v10: stats.js (GoatCounter visitor counter); v11: stats.js?v=2 tap events + launch page; v12: stats.js?v=3 private stats panel; v13: stats.js?v=4 first-use + paid funnel
+var VERSION = 'v14-2026-12-15';  // v10: stats.js (GoatCounter visitor counter); v11: stats.js?v=2 tap events + launch page; v12: stats.js?v=3 private stats panel; v13: stats.js?v=4 first-use + paid funnel; v14: wheelspin.js (spin the wheel)
 var CACHE = 'shift-engine-' + VERSION;
 
 var ASSETS = [
@@ -24,6 +24,7 @@ var ASSETS = [
   './paywall.js?v=2',
   './weather.js?v=1',
   './stats.js?v=4',
+  './wheelspin.js?v=1',
   './manifest.webmanifest',
   './icon-192.png'
   // add './backup.js' and './leaderboard.js' here when you commit them

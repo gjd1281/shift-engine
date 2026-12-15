@@ -298,7 +298,9 @@
 
   function findDayCells() {
     // Re-detect at most once a second; this runs on scroll.
-    if (cellCache && Date.now() - cacheStamp < 1000) return cellCache;
+    // (15 Dec 2026: also re-detect if the cached cells were thrown away by a redraw —
+    // spinning the wheel redraws it, and old cells would hide every badge for a second.)
+    if (cellCache && cellCache[0] && cellCache[0].isConnected && Date.now() - cacheStamp < 1000) return cellCache;
 
     // --- collect candidate day numbers -------------------------------------
     var leaves = document.body.querySelectorAll('text, tspan, div, span, li, td, b, strong, p');
@@ -724,7 +726,9 @@
     var layer = ensureOverlay();
     layer.innerHTML = '';
 
-    var t0 = today(), vh = window.innerHeight, vw = window.innerWidth, half = CFG.badgeSize / 2;
+    // 15 Dec 2026 (wheelspin.js): cell 0 is the day at the pointer, which is today
+    // unless the wheel has been spun (index.html sets window.SE_WHEEL_BASE).
+    var t0 = window.SE_WHEEL_BASE ? new Date(window.SE_WHEEL_BASE.getTime()) : today(), vh = window.innerHeight, vw = window.innerWidth, half = CFG.badgeSize / 2;
 
     for (var i = 0; i < cells.length; i++) {
       var d = addDays(t0, i);            // cell 0 = today, then clockwise
