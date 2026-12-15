@@ -11,7 +11,7 @@
      else
 */
 
-var VERSION = 'v10-2026-12-15';  // v10: stats.js (GoatCounter visitor counter)
+var VERSION = 'v11-2026-12-15';  // v10: stats.js (GoatCounter visitor counter); v11: stats.js?v=2 tap events + launch page
 var CACHE = 'shift-engine-' + VERSION;
 
 var ASSETS = [
@@ -23,7 +23,7 @@ var ASSETS = [
   './growth.js?v=3',
   './paywall.js?v=2',
   './weather.js?v=1',
-  './stats.js?v=1',
+  './stats.js?v=2',
   './manifest.webmanifest',
   './icon-192.png'
   // add './backup.js' and './leaderboard.js' here when you commit them
