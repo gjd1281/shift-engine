@@ -2160,4 +2160,12 @@
 <script src="growth.js?v=3"></script>
 <script src="paywall.js?v=2"></script>
 <script src="weather.js?v=1"></script>
+<!-- 📈 PRIVATE VISITOR COUNTER (15 Dec 2026, Gavin: "Apply to duffs way and shift engine").
+     stats.js runs first (plain script: count.js reads its settings on start), then GoatCounter's
+     count.js sends one page view to https://duffsway.goatcounter.com (Gavin's login only, no cookies,
+     no roster/pay data — only the page address, phone type, screen size, country). Path shows as
+     /shift-engine/ on the dashboard. Tap "The Ultimate Shift Engine" title 5 times = don't count
+     this phone. Off-site script: sw.js lets it straight through (never cached). -->
+<script src="stats.js?v=1" data-title=".brand"></script>
+<script data-goatcounter="https://duffsway.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 
