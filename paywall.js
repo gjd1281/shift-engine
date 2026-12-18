@@ -8,6 +8,9 @@
           growth.js) never see any of this.
    WHY:   Gavin's call (3 Dec 2026): paid app for new users, give people a
           taste first, free for life for his original roll-out.
+   EARLY BUYERS (19 Dec 2026): the trial strip has an "Already bought? Enter
+          code" link, so people who pay DURING the trial can unlock right away
+          (before this, the code box only showed once the trial was over).
    DORMANT UNTIL SET UP: does NOTHING while BUY_URL is empty. Switch on by
           filling BUY_URL (the Gumroad product link) and CODE_HASHES.
    CODES: Only SHA-256 hashes of unlock codes live here (this repo is public),
@@ -68,6 +71,9 @@
     '.pw-strip{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;padding:9px 12px;' +
       'border-radius:12px;background:var(--surface-2,#1d1a28);border:1px solid var(--line,#333);font-size:13px}' +
     '.pw-strip b{color:var(--text,#fff)}' +
+    '.pw-strip{flex-wrap:wrap}.pw-more{width:100%;min-width:0}.pw-more .pw-row{margin-top:2px}' +
+    '.pw-link{flex-basis:100%;min-height:32px;padding:0;border:0;background:none;font:inherit;text-align:left;' +
+      'color:var(--muted,#aaa);text-decoration:underline;cursor:pointer}' +
     '.pw-btn{font-family:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:9px 14px;cursor:pointer;' +
       'background:linear-gradient(96deg,#f5c542,#e0a526);color:#1a1405;text-decoration:none;display:inline-block;white-space:nowrap}' +
     '.pw-over{position:fixed;inset:0;z-index:9998;background:rgba(8,6,14,.96);display:flex;align-items:center;justify-content:center;padding:22px}' +
@@ -76,9 +82,9 @@
     '.pw-card p{margin:0 0 16px;color:var(--muted,#aaa);font-size:14px;line-height:1.5}' +
     '.pw-card .pw-btn{width:100%;text-align:center;font-size:16px;padding:14px}' +
     '.pw-row{display:flex;gap:8px;margin-top:18px}' +
-    '.pw-row input{flex:1;min-width:0;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line,#444);' +
+    '.pw-row input{flex:1;width:0;min-width:0;box-sizing:border-box;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line,#444);' +
       'background:var(--surface-2,#1d1a28);color:var(--text,#fff);text-transform:uppercase}' +
-    '.pw-row button{font:inherit;font-weight:700;padding:0 14px;border-radius:10px;border:1px solid var(--line,#444);background:var(--surface-2,#1d1a28);color:var(--text,#fff)}' +
+    '.pw-row button{flex:none;font:inherit;font-weight:700;padding:0 14px;border-radius:10px;border:1px solid var(--line,#444);background:var(--surface-2,#1d1a28);color:var(--text,#fff)}' +
     '.pw-msg{min-height:20px;margin-top:10px;font-size:13px;color:#f08a8a}';
   document.head.appendChild(css);
 
@@ -112,6 +118,24 @@
     buy.className = 'pw-btn'; buy.href = BUY_URL; buy.target = '_blank'; buy.rel = 'noopener';
     buy.textContent = 'Unlock ' + PRICE_TEXT.split(',')[0];
     strip.appendChild(buy);
+
+    // Already paid? Tap to open the code box inside the strip. Class is pw-link, NOT
+    // pw-btn, because stats.js counts every .pw-btn tap as a "buy" tap.
+    var link = document.createElement('button'), more = document.createElement('div');
+    link.type = 'button'; link.className = 'pw-link';
+    link.textContent = 'Already bought? Enter code';
+    link.setAttribute('aria-expanded', 'false');
+    more.className = 'pw-more'; more.hidden = true;
+    more.appendChild(codeBox(function () {                      // right code: say thanks, then clear the strip
+      strip.innerHTML = '<span role="status"><b>Unlocked for good.</b> Thanks for buying Shift Engine.</span>';
+      setTimeout(function () { strip.remove(); }, 5000);
+    }));
+    link.addEventListener('click', function () {
+      more.hidden = !more.hidden;
+      link.setAttribute('aria-expanded', String(!more.hidden));
+      if (!more.hidden) more.querySelector('input').focus();
+    });
+    strip.appendChild(link); strip.appendChild(more);
     var after = document.querySelector('.gr-wrap') || document.querySelector('header');
     if (after && after.parentNode) after.parentNode.insertBefore(strip, after.nextSibling);
   }
