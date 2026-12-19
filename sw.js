@@ -11,7 +11,7 @@
      else
 */
 
-var VERSION = 'v22-2026-12-20';  // v10: stats.js (GoatCounter visitor counter); v11: stats.js?v=2 tap events + launch page; v12: stats.js?v=3 private stats panel; v13: stats.js?v=4 first-use + paid funnel; v14: wheelspin.js (spin the wheel); v15: Shift From Hell in Crib; v16: wheelspin.js?v=2 de-glitch; v17: stats.js?v=5 counts Home Screen opens; v18: paywall.js?v=3 code box during the trial; v19: Pit Boss in Crib; v20: date shows in the wheel centre, builder dates spaced; v21: paywall.js?v=4 crew unlock code; v22: launch page headline + wheel clip
+var VERSION = 'v23-2026-12-20';  // v10: stats.js (GoatCounter visitor counter); v11: stats.js?v=2 tap events + launch page; v12: stats.js?v=3 private stats panel; v13: stats.js?v=4 first-use + paid funnel; v14: wheelspin.js (spin the wheel); v15: Shift From Hell in Crib; v16: wheelspin.js?v=2 de-glitch; v17: stats.js?v=5 counts Home Screen opens; v18: paywall.js?v=3 code box during the trial; v19: Pit Boss in Crib; v20: date shows in the wheel centre, builder dates spaced; v21: paywall.js?v=4 crew unlock code; v22: launch page headline + wheel clip; v23: wheeldates.js?v=4 weekdays survive slow spins
 var CACHE = 'shift-engine-' + VERSION;
 
 var ASSETS = [

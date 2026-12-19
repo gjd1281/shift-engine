@@ -333,25 +333,30 @@
   /* --------------------------------------------------------------------------
      KEEPING UP WITH REDRAWS
      The wheel is rebuilt when the anchor date, roster preset or theme changes.
-     A debounced observer re-decorates afterwards. The guard flag stops our own
-     edits from triggering another pass.
+     A debounced observer re-decorates afterwards.
+
+     Our own edits are thrown away with observer.takeRecords() straight after
+     each pass, so they can't set off another one.
+
+     FIX 20 Dec 2026: this used to ignore ALL changes for 50 ms after a pass.
+     A slow spin could stop inside that gap, its redraw was ignored, and the
+     weekdays vanished from the ring (15 of 24 slow spins in testing). Don't
+     bring back a time-based "busy" flag here.
      ------------------------------------------------------------------------ */
 
-  var busy = false;
   var pending = null;
+  var observer = null; // created in start(); null until the first pass is done
 
   function scheduleDecorate() {
-    if (busy) return;
     clearTimeout(pending);
     pending = setTimeout(function () {
-      busy = true;
       try {
         decorate();
       } catch (err) {
         console.warn('[wheeldates] pass failed:', err);
       }
-      // Let our own mutations settle before listening again.
-      setTimeout(function () { busy = false; }, 50);
+      // Drop the changes we just made ourselves; anyone else's still count.
+      if (observer) observer.takeRecords();
     }, 80);
   }
 
@@ -368,7 +373,7 @@
     if (typeof MutationObserver === 'undefined') return;
 
     var target = wheel || document.body;
-    var observer = new MutationObserver(scheduleDecorate);
+    observer = new MutationObserver(scheduleDecorate);
     observer.observe(target, { childList: true, subtree: true });
 
     // Tab switches and midnight rollover both change what should be shown.
