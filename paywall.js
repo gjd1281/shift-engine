@@ -31,7 +31,11 @@
   var PRICE_TEXT = 'A$9.99, one-off';        // shown on the buttons; match the Gumroad price
   var TRIAL_DAYS = 28;                       // one full roster cycle
   var CODE_HASHES = [                       // sha256 hex of each valid UPPER-CASE unlock code
-    '3f9ffe606af22cc07884fea0dc015e1d8abefd5c56f9d82f8a8cd6f79c62235a'  // code #1, on the Gumroad receipt (3 Dec 2026)
+    '3f9ffe606af22cc07884fea0dc015e1d8abefd5c56f9d82f8a8cd6f79c62235a', // code #1, on the Gumroad receipt (3 Dec 2026)
+    // Code #2 = FREE code for Gavin's crew (20 Dec 2026). Kept separate from the paying
+    // customers' code so it can be switched off alone: delete this line (and the comma
+    // above), then bump the versions. Phones already unlocked stay unlocked.
+    '7a0d0a181e744cd665601b393c1fab7e8a06909ae89a53db0878ba255d7ebfad'
   ];
   var FKEY = 'ultimate-shift-engine.founder';
   var PKEY = 'ultimate-shift-engine.pro';    // set to {pro:true,at:'YYYY-MM-DD'} once unlocked
