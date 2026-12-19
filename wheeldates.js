@@ -102,6 +102,14 @@
     // pointer isn't today. index.html puts it in window.SE_WHEEL_BASE, and the
     // weekdays must count forward from THAT day, or far-ahead dates get the wrong day.
     if (window.SE_WHEEL_BASE) return new Date(window.SE_WHEEL_BASE.getTime());
+    return realToday();
+  }
+
+  // The actual calendar day, whatever the wheel has been spun to. The roster
+  // builder squares (.chip) always start from today, so they must use this one.
+  // Without it, a spun wheel made the builder say "WED 19" on a Saturday
+  // (caught in testing 19 Dec 2026).
+  function realToday() {
     var n = new Date();
     return new Date(n.getFullYear(), n.getMonth(), n.getDate());
   }
@@ -301,7 +309,9 @@
       // Only touch numbers that live inside the wheel.
       if (!container.contains(item.el)) continue;
 
-      var date = resolveDate(item.num, today);
+      // Builder squares count from the real today; wheel labels from the pointer day.
+      var inBuilder = item.el.closest && item.el.closest('.chip');
+      var date = resolveDate(item.num, inBuilder ? realToday() : today);
       if (!date) continue;
 
       var dayText = dayNameFor(date);

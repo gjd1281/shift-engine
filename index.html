@@ -119,6 +119,11 @@
   .chip.P{background:color-mix(in srgb,var(--pj) 18%,transparent);border-color:var(--pj);color:var(--pj);font-size:11px}
   .chip.O{background:color-mix(in srgb,var(--home) 12%,transparent);border-color:var(--off);color:var(--home)}
   .chip.T{background:color-mix(in srgb,var(--travel) 16%,transparent);border-color:var(--travel);color:var(--travel)}
+  /* wheeldates.js puts the weekday and date in two spans inside the corner label. The
+     ".chip span" rule above pinned both to the same spot, so they printed on top of each
+     other. Put them side by side instead: "SAT 19". */
+  .chip .swd-label{flex-direction:row;gap:3px;white-space:nowrap}
+  .chip .swd-label span{position:static}
   .chip.today{outline:2px solid var(--text);outline-offset:1px}
 
   .rowbtns{display:flex;gap:8px;margin-top:12px}
@@ -377,6 +382,13 @@
   .subtabs button[aria-selected=true]{background:var(--surface-2);color:var(--text);
     box-shadow:inset 0 -2px 0 var(--travel)}
   .sub{display:none}.sub.on{display:block}
+  /* The rule above is for the Crib panels, but the wheel's centre date line (#coreSub) also
+     has class "sub", so it was hidden everywhere. 19 Dec 2026, Gavin: "Add date make room":
+     show it again. The max-width keeps a long line inside the ring, wrapping if it must. */
+  .core .sub{display:block;max-width:150px;text-align:center}
+  /* With a "why" photo in the centre: trim the photo a little so the date fits under it. */
+  .core.hasPhoto .photoWrap{width:80px;height:80px;margin-bottom:5px}
+  .core.hasPhoto .sub{font-size:11.5px;line-height:1.2;margin-top:2px}
   .gameWrap{position:relative;border:1px solid var(--line);border-radius:4px;overflow:hidden;
     background:var(--surface);min-height:420px}
   .gameWrap{min-height:0}
@@ -2229,7 +2241,7 @@
 <script src="attachments.js"></script>
 <script src="crib-banter.js"></script>
 <script src="crib.js"></script>
-<script src="wheeldates.js?v=2"></script><script src="holidays.js?v=2"></script>
+<script src="wheeldates.js?v=3"></script><script src="holidays.js?v=2"></script>
 <script src="wheelspin.js?v=2"></script><!-- 15 Dec 2026: spin the wheel to look ahead -->
 <script src="growth.js?v=3"></script>
 <script src="paywall.js?v=3"></script>
