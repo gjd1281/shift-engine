@@ -801,10 +801,14 @@
   </div>
 
   <div class="panel" id="tab-crib">
-    <!-- 15 Dec 2026, Gavin: "Add shift from hell to crib games" -> third sub-tab (grid widened to 3) -->
-    <div class="subtabs" role="tablist" style="grid-template-columns:1fr 1fr 1fr">
-      <button role="tab" aria-selected="true" data-sub="play">Load the Trucks</button>
-      <button role="tab" aria-selected="false" data-sub="hell">Shift From Hell</button>
+    <!-- 15 Dec 2026, Gavin: "Add shift from hell to crib games" -> third sub-tab.
+         19 Dec 2026, Gavin: "Put in pit boss" -> fourth sub-tab. Four names don't fit in one
+         row on a phone, so the grid is now 2 x 2. The inline borders draw the line between the
+         two rows and drop the doubled-up line on the right-hand edge. -->
+    <div class="subtabs" role="tablist" style="grid-template-columns:1fr 1fr">
+      <button role="tab" aria-selected="true" data-sub="play" style="border-bottom:1px solid var(--line)">Load the Trucks</button>
+      <button role="tab" aria-selected="false" data-sub="hell" style="border-bottom:1px solid var(--line);border-right:none">Shift From Hell</button>
+      <button role="tab" aria-selected="false" data-sub="boss">Pit Boss</button>
       <button role="tab" aria-selected="false" data-sub="board">Leaderboard</button>
     </div>
 
@@ -844,6 +848,28 @@
         document.querySelector('[data-sub="hell"]').addEventListener('click', function () {
           var f = document.getElementById('hellFrame');
           if (!f.getAttribute('src')) f.setAttribute('src', f.getAttribute('data-src'));
+        });
+      </script>
+    </div>
+
+    <!-- PIT BOSS (19 Dec 2026): Gavin's coal mine strategy game (his artifact "Pit Boss",
+         copied as pit-boss.html). Same pattern as Shift From Hell above: its own frame so
+         nothing clashes with the app, and only loaded the first time its tab is tapped.
+         It saves under its own key (pitboss-v5), so roster data is never touched. -->
+    <div class="sub" id="sub-boss">
+      <iframe id="bossFrame" data-src="pit-boss.html" title="Pit Boss"
+        style="display:block;width:100%;height:calc(100vh - 170px);height:calc(100dvh - 170px);min-height:420px;border:1px solid var(--line);background:#0a0e13"></iframe>
+      <p class="hint" style="margin-top:8px">Your mine saves on this phone.</p>
+      <script>
+        // Load the game the first time its tab is tapped
+        document.querySelector('[data-sub="boss"]').addEventListener('click', function () {
+          var f = document.getElementById('bossFrame');
+          if (!f.getAttribute('src')) f.setAttribute('src', f.getAttribute('data-src'));
+          // Pit Boss has its Run button and pop-ups pinned to the bottom of its frame, which
+          // sat below the screen (caught in testing). Slide the page so the frame's bottom
+          // meets the screen's bottom; the game tabs stay visible above it. The short wait
+          // lets the app's own tab code finish first, because it jumps the page to the top.
+          setTimeout(function () { f.scrollIntoView({ block: 'end' }); }, 60);
         });
       </script>
     </div>
@@ -2215,6 +2241,6 @@
      /shift-engine/ on the dashboard. Tap "The Ultimate Shift Engine" title 5 times = don't count
      this phone. Off-site script: sw.js lets it straight through (never cached). -->
 <!-- data-events (15 Dec "Do all"): "Send to a mate" taps and Unlock (buy) taps, counted as events -->
-<script src="stats.js?v=5" data-funnel="shift-engine" data-title=".brand" data-events='{".gr-share":"se-send-to-mate",".pw-btn":"se-unlock-buy","[data-sub=\"hell\"]":"se-crib-shift-from-hell"}'></script>
+<script src="stats.js?v=5" data-funnel="shift-engine" data-title=".brand" data-events='{".gr-share":"se-send-to-mate",".pw-btn":"se-unlock-buy","[data-sub=\"hell\"]":"se-crib-shift-from-hell","[data-sub=\"boss\"]":"se-crib-pit-boss"}'></script>
 <script data-goatcounter="https://duffsway.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 

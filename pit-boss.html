@@ -1,0 +1,1907 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Pit Boss</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* ============================================================
+   PIT BOSS 2030 — Bowen Basin coal mine strategy game
+   What: month-by-month management of open-cut coal mines.
+   Why: Gavin's strategy game; one web page, runs in a phone
+   browser with no setup, saves to this browser.
+
+   2030 look: the player runs the mine from a remote operations
+   centre. Deliberately dark, single-theme control-room UI: glass
+   panels, telemetry numbers, a hi-vis orange brand colour and
+   cyan for live data. Bottom dock (app-style) with a raised
+   Run button; event cards slide up as bottom sheets.
+
+   v5 campaign: hitting the goal pays investors a special dividend
+   (you get your cut) and starts the next level: bigger target,
+   72-month deadline, tougher board, thinner margins. Pits deepen as
+   you mine them (each bench down raises the strip ratio). Bigger
+   gear unlocks by level: ultra excavators and electric autonomous
+   trucks (L2), in-pit crusher-conveyor (L3).
+
+   Gameplay features: multi-pit digging,
+   face shovels and draglines, Kylie the site admin's to-do list,
+   a board that sets targets and can sack you, board meetings,
+   Dazza's shift reports, named crew, LTI sign, contracts, rail,
+   wash plant, debt facility, share price, fill sales, events.
+
+   Layout: sticky HUD (date, cash/headroom, board, net worth) +
+   share ticker; panels per tab; fixed bottom dock.
+   ============================================================ */
+
+/* ---------- Design tokens (single dark theme, by choice) ----------
+   Layout: full-bleed hero scene, then stacked glass panels; dock at bottom. */
+:root{
+  color-scheme:dark;
+  --bg:#0a0e13; --bg2:#0f151d; --panel:#131b25; --glass:rgba(23,32,44,.72); --line:rgba(150,180,210,.14); --line2:rgba(150,180,210,.26);
+  --ink:#e9eff5; --muted:#8a99aa; --dim:#5d6b7b;
+  --hivis:#ff7a1a; --hivis2:#ff9f3d; --hivis-ink:#1a0d03;     /* brand: hi-vis orange */
+  --cyan:#5fd4ff;                                            /* live data / telemetry */
+  --good:#3ddc97; --bad:#ff5d5d; --wet:#6aa8ff; --met:#9fb4ff; --thermal:#e3bb8a; --gear:#ffc21a;
+  --font-display:"Chakra Petch", "Arial Narrow", Arial, sans-serif;
+  --font-body:"Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --r:14px;
+}
+
+/* ---------- Base ---------- */
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.45;
+  background-image:radial-gradient(1200px 500px at 80% -10%, rgba(95,212,255,.07), transparent 60%),
+                   radial-gradient(900px 500px at -10% 30%, rgba(255,122,26,.06), transparent 60%),
+                   linear-gradient(rgba(150,180,210,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(150,180,210,.035) 1px, transparent 1px);
+  background-size:auto, auto, 32px 32px, 32px 32px; background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:760px;margin:0 auto;padding-block:12px calc(120px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;letter-spacing:.02em}
+h1{font-size:1.7rem;line-height:1;text-transform:uppercase}
+h2{font-size:.82rem;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+p{margin:0}
+svg.ic{width:30px;height:30px;flex:none;color:var(--ink)}
+
+/* ---------- HUD (sticky) ---------- */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(10,14,19,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:6px;align-items:center;
+  padding-block:8px 6px;padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));max-width:760px;margin:0 auto}
+.hud > div{min-width:0}
+.hud .k{font-family:var(--font-display);font-size:.6rem;text-transform:uppercase;letter-spacing:.14em;color:var(--dim)}
+.hud .v{font-family:var(--font-num);font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logbtn{border:1px solid var(--line2);background:var(--panel);border-radius:10px;padding:6px 9px;font-family:var(--font-display);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.logbtn[aria-selected="true"]{color:var(--cyan);border-color:var(--cyan)}
+.ticker{display:flex;gap:12px;align-items:baseline;font-family:var(--font-num);font-size:.78rem;white-space:nowrap;overflow:hidden;max-width:760px;margin:0 auto;
+  padding-block:0 8px;padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px))}
+.ticker .lvl{font-family:var(--font-display);font-size:.68rem;letter-spacing:.12em;color:var(--bg);background:var(--cyan);padding:0 6px;border-radius:4px}
+.ticker b{font-family:var(--font-display);letter-spacing:.12em;color:var(--hivis)}
+.up{color:var(--good)} .down{color:var(--bad)}
+
+/* ---------- Hero scene ---------- */
+.scene{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line2);background:#0b1220;box-shadow:0 20px 50px -20px rgba(0,0,0,.8)}
+.scene canvas{display:block;width:100%;height:270px}
+.scene .cap{position:absolute;left:12px;top:10px;max-width:calc(100% - 96px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--font-num);font-size:.7rem;letter-spacing:.06em;color:var(--cyan);
+  background:rgba(8,14,22,.6);border:1px solid rgba(95,212,255,.35);padding:3px 8px;border-radius:6px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.scene .live{position:absolute;right:12px;top:10px;font-family:var(--font-display);font-size:.68rem;letter-spacing:.16em;color:#fff;background:rgba(255,93,93,.85);padding:2px 8px;border-radius:6px}
+
+/* ---------- Glass panels ---------- */
+.card{background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01)), var(--glass);border:1px solid var(--line);border-radius:var(--r);
+  padding:14px 16px;display:flex;flex-direction:column;gap:12px;min-width:0;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap}
+.muted{color:var(--muted);font-size:.84rem}
+.bar{height:6px;background:rgba(150,180,210,.12);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg, var(--hivis), var(--hivis2));border-radius:99px;box-shadow:0 0 10px rgba(255,122,26,.5);transition:width .5s}
+.tag{font-family:var(--font-display);font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;padding:1px 8px;border-radius:99px;border:1px solid currentColor}
+.tag.met{color:var(--met)} .tag.thermal{color:var(--thermal)}
+
+/* ---------- Buttons ---------- */
+.btn{border:1px solid var(--line2);background:rgba(255,255,255,.04);border-radius:10px;padding:7px 12px;font-size:.86rem;font-weight:600;transition:transform .08s, background .2s}
+.btn:active{transform:scale(.97)}
+.btn.sm{padding:4px 10px;min-width:36px;border-radius:8px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.hot{background:linear-gradient(180deg, var(--hivis2), var(--hivis));border-color:transparent;color:var(--hivis-ink);box-shadow:0 6px 20px -6px rgba(255,122,26,.7)}
+.seg{display:flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden;flex-wrap:wrap;background:rgba(255,255,255,.03)}
+.seg button{border:0;background:transparent;padding:6px 11px;font-size:.82rem;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+
+/* ---------- Kylie's to-do list ---------- */
+.advisor{border-color:rgba(255,122,26,.35);background:linear-gradient(135deg, rgba(255,122,26,.10), rgba(255,122,26,.02) 50%), var(--glass)}
+.who-row{display:flex;align-items:center;gap:10px}
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-display);font-weight:700;background:linear-gradient(135deg,var(--hivis2),var(--hivis));color:var(--hivis-ink);flex:none}
+.advisor .tip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding-block:9px;border-top:1px solid var(--line)}
+.advisor .tip:first-of-type{border-top:0}
+.advisor .tip p{font-size:.92rem}
+.advisor .tip.urgent p{font-weight:700}
+.advisor .tip.urgent p::before{content:"● ";color:var(--bad)}
+
+/* ---------- Signs ---------- */
+.signs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sign{border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.sign.lti{background:linear-gradient(160deg,#1c8a4a,#0f5a30);color:#fff;border:1px solid rgba(61,220,151,.5);box-shadow:0 0 24px -8px rgba(61,220,151,.6)}
+.sign.lti b{font-family:var(--font-num);font-size:2rem;line-height:1}
+.sign.lti span{font-family:var(--font-display);text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;opacity:.9}
+.sign.board{background:var(--glass);border:1px solid var(--line)}
+.sign.board .k{font-family:var(--font-display);text-transform:uppercase;letter-spacing:.12em;font-size:.68rem;color:var(--muted)}
+.sign.board b{font-size:1.05rem}
+
+/* ---------- Fleet rows ---------- */
+.unit{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;padding-block:10px;border-top:1px solid var(--line);align-items:center}
+.unit:first-child{border-top:0}
+.unit svg.ic{grid-row:1/3;width:40px;height:40px;padding:4px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.unit .name{font-weight:700}
+.unit .muted{grid-column:2;font-size:.78rem}
+.unit .count{grid-row:1/3;grid-column:3;display:flex;gap:8px;align-items:center;font-family:var(--font-num);font-size:1.1rem}
+
+/* ---------- Pits & offers ---------- */
+.pit,.offer{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,.02)}
+.pit.working{border-color:rgba(255,122,26,.5);box-shadow:inset 3px 0 0 var(--hivis), 0 0 24px -12px rgba(255,122,26,.6)}
+.assign{display:flex;align-items:center;gap:8px;font-family:var(--font-num)}
+
+/* ---------- Charts & tables ---------- */
+.chart{width:100%;height:auto;display:block}
+.legend{display:flex;gap:14px;font-size:.78rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+td{padding:6px 0;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right;font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+
+/* ---------- Log & crew ---------- */
+.log{display:flex;flex-direction:column;gap:7px;font-size:.85rem}
+.log p{padding-left:10px;border-left:2px solid var(--line2)}
+.log p.bad{border-left-color:var(--bad)} .log p.good{border-left-color:var(--good)} .log p.wet{border-left-color:var(--wet)} .log p.star{border-left-color:var(--hivis);font-weight:700} .log p.board{border-left-color:var(--cyan);font-style:italic}
+.crew{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.mate{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-width:0;background:rgba(255,255,255,.02)}
+.mate .who{min-width:0} .mate .who b{display:block;font-size:.9rem} .mate .who span{font-size:.74rem;color:var(--muted)}
+.mate.hurt{border-color:var(--bad)}
+
+/* ---------- Bottom dock with raised Run button ---------- */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(12,17,24,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line);
+  padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px));padding-left:max(10px, env(safe-area-inset-left,0px));padding-right:max(10px, env(safe-area-inset-right,0px))}
+.dock nav{max-width:560px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 1.3fr 1fr 1fr;align-items:end}
+.dock .tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;color:var(--dim);font-family:var(--font-display);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase}
+.dock .tab svg{width:24px;height:24px}
+.dock .tab[aria-selected="true"]{color:var(--ink)}
+.dock .tab[aria-selected="true"] svg{filter:drop-shadow(0 0 6px rgba(95,212,255,.6))}
+.run{justify-self:center;width:78px;height:78px;margin-top:-30px;border-radius:50%;border:4px solid var(--bg);
+  background:radial-gradient(circle at 35% 30%, var(--hivis2), var(--hivis) 60%, #c4520b);color:var(--hivis-ink);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;box-shadow:0 10px 30px -6px rgba(255,122,26,.75), 0 0 0 1px rgba(255,122,26,.5)}
+.run b{font-family:var(--font-display);font-size:1.05rem;letter-spacing:.08em;line-height:1}
+.run small{font-family:var(--font-num);font-size:.6rem;opacity:.8}
+.run:active{transform:scale(.95)}
+.run:disabled{filter:grayscale(1);opacity:.5}
+@media (prefers-reduced-motion: no-preference){ .run:not(:disabled){animation:pulse 2.6s ease-in-out infinite} @keyframes pulse{50%{box-shadow:0 10px 36px -4px rgba(255,122,26,.95), 0 0 0 6px rgba(255,122,26,.12)}} }
+
+/* ---------- Bottom-sheet modals ---------- */
+.modal{position:fixed;inset:0;z-index:20;background:rgba(3,6,10,.7);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center;
+  padding-top:env(safe-area-inset-top,0px);padding-left:max(0px, env(safe-area-inset-left,0px));padding-right:max(0px, env(safe-area-inset-right,0px))}
+.modal .card{max-width:520px;width:100%;max-height:88vh;overflow-y:auto;border-radius:22px 22px 0 0;border-bottom:0;background:linear-gradient(180deg,#18222e,#111821);
+  padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));padding-left:max(18px, env(safe-area-inset-left,0px));padding-right:max(18px, env(safe-area-inset-right,0px))}
+.modal .card::before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:var(--line2);margin:0 auto 4px}
+.modal .art{display:flex;align-items:center;gap:12px}
+.modal .art svg{width:48px;height:48px;flex:none;color:var(--hivis);padding:6px;border-radius:12px;background:rgba(255,122,26,.1);border:1px solid rgba(255,122,26,.3)}
+.modal h2{font-size:1.15rem;color:var(--ink);letter-spacing:.06em}
+.modal h2::before{display:none}
+.modal .quote{border-left:2px solid var(--hivis);padding-left:12px;font-style:italic}
+.modal .who{font-size:.78rem;color:var(--muted);font-style:normal;margin-top:4px}
+.modal .big{font-family:var(--font-num);font-size:1.5rem;line-height:1.1}
+.modal .choices{display:flex;flex-direction:column;gap:8px}
+.modal .choices .btn{text-align:left;padding:12px 14px;border-radius:12px}
+.modal .choices .btn small{display:block;color:var(--muted);font-size:.78rem;font-weight:500}
+.modal .choices .btn.hot small{color:rgba(26,13,3,.7)}
+.modal .letter{background:#f1ece2;color:#1e1a14;border-radius:8px;padding:14px;font-family:Georgia, "Times New Roman", serif;font-size:.95rem;display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 24px -10px rgba(0,0,0,.7)}
+@media (min-width:700px){ .modal{align-items:center} .modal .card{border-radius:22px;border-bottom:1px solid var(--line)} .modal .card::before{display:none} }
+@media (prefers-reduced-motion: no-preference){ .modal .card{animation:sheet .32s cubic-bezier(.2,.9,.3,1)} @keyframes sheet{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}} }
+</style>
+
+<!-- ===== Icon sprite: equipment, crew, event art, dock tabs ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-exc" viewBox="0 0 48 48"><rect x="6" y="34" width="22" height="6" rx="3" fill="currentColor"/><rect x="9" y="24" width="16" height="9" rx="1.5" fill="var(--gear)" stroke="currentColor" stroke-width="1.5"/><rect x="17" y="19" width="7" height="6" fill="var(--gear)" stroke="currentColor" stroke-width="1.5"/><path d="M24 25 L34 12 L42 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M40 20 l5 6 h-8 z" fill="currentColor"/></symbol>
+    <symbol id="i-shovel" viewBox="0 0 48 48"><rect x="3" y="36" width="28" height="7" rx="3.5" fill="currentColor"/><rect x="5" y="22" width="22" height="13" rx="1.5" fill="var(--gear)" stroke="currentColor" stroke-width="1.5"/><rect x="16" y="14" width="9" height="8" fill="var(--gear)" stroke="currentColor" stroke-width="1.5"/><path d="M26 24 L36 14 L40 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><rect x="36" y="22" width="10" height="11" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-drag" viewBox="0 0 48 48"><rect x="4" y="34" width="20" height="8" rx="2" fill="currentColor"/><rect x="6" y="24" width="16" height="10" fill="var(--gear)" stroke="currentColor" stroke-width="1.5"/><path d="M16 24 L44 6" stroke="currentColor" stroke-width="2.5"/><path d="M44 6 L40 30" stroke="currentColor" stroke-width="1"/><path d="M36 30 h8 l-1 6 h-6 z" fill="currentColor"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 48 48"><path d="M4 18 h26 l-3 12 H6 z" fill="var(--gear)" stroke="currentColor" stroke-width="1.5"/><rect x="30" y="20" width="12" height="10" rx="1.5" fill="var(--gear)" stroke="currentColor" stroke-width="1.5"/><rect x="34" y="22" width="5" height="4" fill="currentColor"/><circle cx="11" cy="35" r="5" fill="currentColor"/><circle cx="36" cy="35" r="5" fill="currentColor"/><path d="M7 18 l4 -5 h12 l4 5" fill="currentColor"/></symbol>
+    <symbol id="i-dozer" viewBox="0 0 48 48"><rect x="10" y="32" width="26" height="7" rx="3.5" fill="currentColor"/><rect x="12" y="22" width="20" height="10" fill="var(--gear)" stroke="currentColor" stroke-width="1.5"/><rect x="20" y="14" width="10" height="8" fill="var(--gear)" stroke="currentColor" stroke-width="1.5"/><path d="M36 26 h6 v14 h-6" fill="none" stroke="currentColor" stroke-width="3"/></symbol>
+    <symbol id="i-crew" viewBox="0 0 48 48"><path d="M10 28 a14 14 0 0 1 28 0 z" fill="var(--hivis)" stroke="currentColor" stroke-width="1.5"/><rect x="6" y="28" width="36" height="5" rx="2" fill="var(--hivis)" stroke="currentColor" stroke-width="1.5"/><rect x="22" y="12" width="4" height="10" fill="currentColor"/></symbol>
+    <symbol id="i-eng" viewBox="0 0 48 48"><path d="M10 28 a14 14 0 0 1 28 0 z" fill="#f4f4f4" stroke="currentColor" stroke-width="1.5"/><rect x="6" y="28" width="36" height="5" rx="2" fill="#f4f4f4" stroke="currentColor" stroke-width="1.5"/><path d="M18 38 h12" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-storm" viewBox="0 0 48 48"><path d="M12 28 a8 8 0 0 1 2-16 a11 11 0 0 1 21 3 a7 7 0 0 1 1 13 z" fill="currentColor"/><path d="M22 30 l-4 8 h5 l-3 7" fill="none" stroke="currentColor" stroke-width="2.5"/></symbol>
+    <symbol id="i-people" viewBox="0 0 48 48"><circle cx="16" cy="16" r="6" fill="currentColor"/><circle cx="32" cy="16" r="6" fill="currentColor"/><path d="M5 40 a11 11 0 0 1 22 0 z M21 40 a11 11 0 0 1 22 0 z" fill="currentColor"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 48 48"><rect x="10" y="8" width="28" height="36" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="18" y="4" width="12" height="8" rx="2" fill="currentColor"/><path d="M16 22 l4 4 l8 -8 M16 34 h16" stroke="currentColor" stroke-width="3" fill="none"/></symbol>
+    <symbol id="i-dollar" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="3"/><path d="M30 17 c-2-3-12-3-12 2 c0 6 12 4 12 10 c0 5-10 5-12 2 M24 11 v26" fill="none" stroke="currentColor" stroke-width="3"/></symbol>
+    <symbol id="i-drill" viewBox="0 0 48 48"><path d="M20 4 h8 v8 h-8 z M22 12 h4 v22 l-2 8 l-2-8 z" fill="currentColor"/><path d="M8 44 h32" stroke="currentColor" stroke-width="3"/></symbol>
+    <symbol id="i-board" viewBox="0 0 48 48"><rect x="6" y="20" width="36" height="5" fill="currentColor"/><path d="M10 25 v14 M38 25 v14" stroke="currentColor" stroke-width="3"/><circle cx="14" cy="12" r="4" fill="currentColor"/><circle cx="24" cy="10" r="4" fill="currentColor"/><circle cx="34" cy="12" r="4" fill="currentColor"/></symbol>
+    <!-- dock tab glyphs: outline style so they read at 24px -->
+    <symbol id="t-mine" viewBox="0 0 24 24"><path d="M2 20 L7 11 L10 15 L14 8 L22 20 Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="t-site" viewBox="0 0 24 24"><path d="M5 14 a7 7 0 0 1 14 0 z M3 14 h18 v2.5 H3 z M11 6 h2 v4 h-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="t-sales" viewBox="0 0 24 24"><path d="M3 18 L9 12 L13 15 L21 6 M15 6 h6 v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="t-bank" viewBox="0 0 24 24"><path d="M3 9 L12 4 L21 9 Z M5 10 v7 M9.5 10 v7 M14.5 10 v7 M19 10 v7 M3 19 h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="top">
+  <div class="hud" aria-label="Mine status">
+    <div><div class="k">Date</div><div class="v" id="stDate">–</div></div>
+    <div><div class="k">Cash</div><div class="v" id="stCash">–</div><div class="k" id="stRoom"></div></div>
+    <div><div class="k">Board</div><div class="v" id="stBoard">–</div></div>
+    <div><div class="k">Net worth</div><div class="v" id="stWorth">–</div></div>
+    <button class="logbtn" data-tab="log" aria-selected="false">Log</button>
+  </div>
+  <div class="ticker" aria-label="Share price"><b>PBR</b><span class="lvl" id="tkLvl"></span><span id="tkPrice"></span><span id="tkChg"></span><span class="muted" id="tkCap"></span></div>
+</div>
+
+<div class="wrap">
+  <!-- ===== MINE TAB ===== -->
+  <section data-panel="mine" class="scene" aria-label="Live view of the main pit">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div class="cap" id="sceneCap"></div>
+    <div class="live">LIVE</div>
+  </section>
+  <section data-panel="mine" class="card advisor" aria-labelledby="hAdv">
+    <div class="row"><div class="who-row"><span class="avatar">K</span><div><b id="hAdv">Kylie's to-do list</b><div class="muted">Site admin</div></div></div></div>
+    <div id="advice"></div>
+  </section>
+  <section data-panel="mine" class="signs">
+    <div class="sign lti"><b class="num" id="ltiDays">0</b><span>days without a lost time injury</span></div>
+    <div class="sign board"><span class="k">Board target · quarter</span><b class="num" id="qProg"></b><div class="bar"><i id="qBar"></i></div><span class="muted" id="qConf"></span></div>
+  </section>
+  <section data-panel="mine" class="card">
+    <div class="row"><h1>Pit Boss</h1><button class="btn" id="newBtn">New game</button></div>
+    <div class="row muted"><span id="goalText"></span><span id="monthsLeft" class="num"></span></div>
+    <div class="bar" aria-hidden="true"><i id="goalBar"></i></div>
+  </section>
+  <section data-panel="mine" class="card">
+    <div class="row"><h2>Pits</h2><button class="btn" id="exploreBtn"></button></div>
+    <p class="muted" id="idleNote"></p>
+    <div id="pits" style="display:flex;flex-direction:column;gap:10px"></div>
+  </section>
+  <section data-panel="mine" class="card">
+    <h2>Fleet &amp; crews</h2>
+    <div id="fleet"></div>
+  </section>
+
+  <!-- ===== SITE TAB ===== -->
+  <section data-panel="site" class="card" hidden>
+    <h2>Your crew</h2>
+    <div class="crew" id="crewList"></div>
+  </section>
+  <section data-panel="site" class="card" hidden>
+    <h2>Rosters &amp; morale</h2>
+    <div class="row"><span>Roster</span><div class="seg" id="segRoster"></div></div>
+    <p class="muted" id="rosterNote"></p>
+    <div class="row"><span>Crew morale <b class="num" id="morale"></b></span><button class="btn" id="bonusBtn"></button></div>
+    <div class="bar" aria-hidden="true"><i id="moraleBar"></i></div>
+  </section>
+  <section data-panel="site" class="card" hidden>
+    <h2>Fleet condition</h2>
+    <div class="row"><span>Maintenance</span><div class="seg" id="segMaint"></div></div>
+    <div class="row"><span>Condition <b class="num" id="cond"></b></span><button class="btn" id="overhaulBtn"></button></div>
+    <div class="bar" aria-hidden="true"><i id="condBar"></i></div>
+    <p class="muted">Worn gear breaks down more and gets people hurt. Low maintenance saves money now and costs you later.</p>
+  </section>
+  <section data-panel="site" class="card" hidden>
+    <h2>Site upgrades</h2>
+    <div class="row"><span>Wash plant (CHPP) <span class="muted">+10% price, full price for met coal</span></span><button class="btn" id="washBtn"></button></div>
+    <div class="row"><span>Flood pumps <span class="muted">keep digging through floods</span></span><button class="btn" id="pumpBtn"></button></div>
+    <div class="row"><span>In-pit crusher-conveyor <span class="muted">belts dirt out of the pit: hauling +60%</span></span><button class="btn" id="ipccBtn"></button></div>
+  </section>
+  <section data-panel="site" class="card" hidden>
+    <div class="row"><span>Monthly shift report <span class="muted">Dazza's debrief after each month</span></span><div class="seg" id="segQuick"></div></div>
+  </section>
+
+  <!-- ===== SALES TAB ===== -->
+  <section data-panel="sales" class="card" hidden>
+    <div class="row"><h2>Coal prices</h2><span class="num" id="priceNow"></span></div>
+    <svg class="chart" id="chart" viewBox="0 0 320 120" role="img" aria-label="Coal price history"></svg>
+    <div class="legend"><span><i style="background:var(--met)"></i>Met (coking)</span><span><i style="background:var(--thermal)"></i>Thermal</span></div>
+  </section>
+  <section data-panel="sales" class="card" hidden>
+    <h2>Stockpile &amp; rail</h2>
+    <div class="row"><span>Spot sales</span><div class="seg" id="segSell"></div></div>
+    <div class="row"><span>Stockpile</span><span class="num" id="stock"></span></div>
+    <div class="row"><span>Rail: <b id="railName"></b> <span class="muted" id="railCap"></span></span><button class="btn" id="railBtn"></button></div>
+    <p class="muted">Rail caps how much coal leaves site each month. Contracts load first, spot sales after.</p>
+  </section>
+  <section data-panel="sales" class="card" hidden>
+    <h2>Contracts</h2>
+    <div id="contract"></div>
+    <div id="offers" style="display:flex;flex-direction:column;gap:10px"></div>
+  </section>
+
+  <!-- ===== BANK TAB ===== -->
+  <section data-panel="bank" class="card" hidden>
+    <div class="row"><h2>Pit Boss Resources · PBR</h2><span class="num" id="spNow"></span></div>
+    <svg class="chart" id="spChart" viewBox="0 0 320 110" role="img" aria-label="Share price history"></svg>
+    <table id="spTable"></table>
+    <p class="muted">The market prices the company on net worth, recent profit, coal prices and how much faith the board has in you. Shareholders who lose money make the board nervous.</p>
+  </section>
+  <section data-panel="bank" class="card" hidden>
+    <h2>Bank facility</h2>
+    <p class="muted">Like a real miner: shortfalls and big purchases draw on the facility automatically. The limit grows with your fleet and the coal left in your working pits. Stay under it.</p>
+    <div class="row"><span>Drawn <b class="num" id="debt"></b> <span class="muted" id="loanNote"></span></span>
+      <span style="display:flex;gap:6px"><button class="btn" id="borrowBtn">Draw $5M</button><button class="btn" id="repayBtn">Repay $5M</button></span></div>
+  </section>
+  <section data-panel="bank" class="card" hidden>
+    <h2>Net worth</h2>
+    <table id="worthTable"></table>
+    <p class="muted">Rehab liability grows as you mine. Rehabilitate mined-out pits on the Mine tab to clear it and lift your reputation.</p>
+  </section>
+  <section data-panel="bank" class="card" hidden>
+    <h2>Reputation <span class="num" id="rep"></span></h2>
+    <div class="bar" aria-hidden="true"><i id="repBar"></i></div>
+    <p class="muted">Good standing gets better contract prices and an easier time from the regulator. Below 30, new pits cost double to approve.</p>
+  </section>
+
+  <!-- ===== LOG TAB (opened from the HUD) ===== -->
+  <section data-panel="log" class="card" hidden>
+    <h2>Last month</h2>
+    <table id="report"></table>
+  </section>
+  <section data-panel="log" class="card" hidden>
+    <h2>Achievements <span class="num" id="achCount"></span></h2>
+    <div class="log" id="achList"></div>
+  </section>
+  <section data-panel="log" class="card" hidden>
+    <h2>Site log</h2>
+    <div class="log" id="log"></div>
+  </section>
+</div>
+
+<!-- Bottom dock: four tabs around the raised Run button -->
+<div class="dock">
+  <nav id="tabs" aria-label="Sections">
+    <button class="tab" data-tab="mine" aria-selected="true"><svg aria-hidden="true"><use href="#t-mine"/></svg>Mine</button>
+    <button class="tab" data-tab="site" aria-selected="false"><svg aria-hidden="true"><use href="#t-site"/></svg>Site</button>
+    <button class="run" id="runBtn" aria-label="Run month"><b>RUN</b><small id="runSub"></small></button>
+    <button class="tab" data-tab="sales" aria-selected="false"><svg aria-hidden="true"><use href="#t-sales"/></svg>Sales</button>
+    <button class="tab" data-tab="bank" aria-selected="false"><svg aria-hidden="true"><use href="#t-bank"/></svg>Bank</button>
+  </nav>
+</div>
+<div class="modal" id="modal" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div id="mBody"></div></div></div>
+
+<!-- =================================================================
+     ENGINE — pure game rules, no page code. Kept separate so it can
+     be run headless for balance testing.
+     ================================================================= -->
+<script id="engine">
+/* ---------- Config: all tunable numbers ----------
+   Money is game dollars, tuned for play, not real mine costs. */
+const CFG = {
+  // Diggers (exc, shovel) are assigned to pits; a dragline is assigned one per pit
+  EQ: {
+    exc:    {name:"Excavator",  price:12e6,  op:400e3, cap:300e3, note:"digs 300kt/mo", icon:"i-exc"},
+    ultra:  {name:"Ultra excavator", price:38e6, op:1.1e6, cap:1100e3, note:"digs 1.1Mt/mo", icon:"i-shovel", level:2},
+    shovel: {name:"Face shovel", price:22e6, op:650e3, cap:600e3, note:"digs 600kt/mo", icon:"i-shovel"},
+    drag:   {name:"Dragline",   price:45e6,  op:900e3, note:"casts overburden: one pit's strip ratio −40%", icon:"i-drag"},
+    truck:  {name:"Haul truck", price:6e6,   op:250e3, cap:80e3,  note:"hauls 80kt/mo", icon:"i-truck"},
+    etruck: {name:"Electric AHS truck", price:11e6, op:280e3, cap:170e3, note:"hauls 170kt/mo, driverless", icon:"i-truck", level:2},
+    dozer:  {name:"Dozer",      price:2.5e6, op:150e3, note:"+8% efficiency, max 3", icon:"i-dozer"},
+  },
+  DIGGERS:["exc","shovel","ultra"],
+  HAULERS:["truck","etruck"],
+  FLEET:["exc","shovel","ultra","drag","truck","etruck","dozer"],   // every machine that is bought, run and can break
+  IPCC:{price:60e6, op:900e3, boost:1.6, level:3},                     // in-pit crusher-conveyor: hauling ×1.6
+  LEVELS:["Open Cut","Deep Expansion","Mega Mine","Basin Giant","Legend of the Bowen"],
+  LEVEL_MONTHS:72,
+  DRAG_CUT:0.4,
+  CREW: {name:"Crew", hire:100e3, wage:350e3, cap:200e3, note:"works 200kt/mo", icon:"i-crew"},
+  OVERHEAD:250e3, EXTRA_PIT_OVERHEAD:300e3, ROYALTY:0.10, RESALE:0.7,
+  FILL_PRICE:1.2,         // $ per tonne of overburden sold as road base and fill: moving dirt pays
+  PIT_CAP:700e3,          // most material one pit's benches can handle per month (grows +350kt per level)
+  PUMP:1.5e6, WASH:15e6, EXPLORE:1.5e6, OPEN:5e6,
+  LOAN_STEP:5e6, LOAN_RATE:0.007, REHAB_PER_T:4,
+  FAC_MIN:40e6,           // smallest facility the bank will offer
+  FAC_PER_T:6,            // $ of facility per tonne of coal still in open pits (the 'borrowing base')
+  RAIL: [
+    {name:"Shared siding",  cap:60e3,  up:0,    fee:0},
+    {name:"Own train slot", cap:130e3, up:3e6,  fee:150e3},
+    {name:"Two slots",      cap:240e3, up:8e6,  fee:300e3},
+    {name:"Dedicated line", cap:450e3, up:18e6, fee:550e3},
+  ],
+  ROSTERS: {
+    "77":{label:"7 on 7 off", cap:1,    wage:1,    morale:0,  note:"The standard. No change to output or morale."},
+    "44":{label:"4 on 4 off", cap:0.9,  wage:1.05, morale:3,  note:"Happier crews, 10% less output, slightly higher wages."},
+    ot:  {label:"Overtime",   cap:1.15, wage:1.25, morale:-6, note:"15% more output, 25% more wages, morale drops fast."},
+  },
+  MAINT: {
+    low:   {label:"Low",    cost:0.75, fail:0.10, wear:3.5},
+    normal:{label:"Normal", cost:1,    fail:0.05, wear:1.8},
+    high:  {label:"High",   cost:1.3,  fail:0.02, wear:0.3},
+  },
+  // cpt = rail/port/processing per tonne shipped; red = months over the facility limit before the bank acts; board = how hard the board judges
+  DIFF: {
+    easy:  {label:"Easy",   cash:12e6, goal:120e6, ev:0.30, cpt:18, red:5, board:0.6},
+    normal:{label:"Normal", cash:10e6, goal:150e6, ev:0.35, cpt:23, red:4, board:1},
+    hard:  {label:"Hard",   cash:6e6,  goal:200e6, ev:0.45, cpt:29, red:3, board:1.3},
+  },
+  MEAN:{thermal:130, met:240}, VOL:{thermal:0.12, met:0.16},
+  // Month 0 is July: the game runs on the Australian financial year, so you start with five dry months
+  MONTHS:120, WET:[5,6,7,8],
+  MONTH_NAMES:["Jul","Aug","Sep","Oct","Nov","Dec","Jan","Feb","Mar","Apr","May","Jun"],
+  PIT_NAMES:["Ridgeback","Dingo Flat","Ironbark","Saddle Creek","Red Hill","Coolibah","Gum Gully","Mt Bluff","Brigalow","Black Soil","Kangaroo Ridge","Old Station"],
+  BUYERS:["Tanaka Steel","Busan Power Co","Gujarat Steelworks","Taipei Energy","Hanoi Cement","Kobe Mills","Chennai Power"],
+  CREW_NAMES:[   // index 0 is always the shift supervisor
+    {name:"Dazza",  role:"Shift supervisor"}, {name:"Shazza", role:"Haul truck operator"}, {name:"Big Kev", role:"Fitter"},
+    {name:"Nugget", role:"Dozer operator"},   {name:"Tommo",  role:"Shovel operator"},     {name:"Robbo",  role:"Union delegate"},
+    {name:"Jules",  role:"Blast crew"},       {name:"Macca",  role:"Haul truck operator"},
+  ],
+  CHAIR:"Margaret Hale",
+};
+
+/* ---------- Small helpers ---------- */
+const dateStr = m => CFG.MONTH_NAMES[m % 12] + " FY" + (Math.floor(m/12) + 1);
+function money(n){
+  const a = Math.abs(n), s = n < 0 ? "-$" : "$";
+  if(a >= 1e6) return s + (a/1e6).toFixed(a >= 1e8 ? 0 : 1) + "M";
+  if(a >= 1e3) return s + Math.round(a/1e3) + "k";
+  return s + Math.round(a);
+}
+const kt = t => (t/1e3).toFixed(1) + "kt";
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const pick = (arr, rng) => arr[Math.floor(rng()*arr.length)];
+function log(S, text, kind=""){ S.log.unshift({t:dateStr(S.month) + ": " + text, k:kind}); if(S.log.length > 100) S.log.length = 100; }
+// Difficulty settings, toughened per level: port costs, board strictness and event rate all creep up
+const D = S => { const d = CFG.DIFF[S.diff], L = (S.level || 1) - 1; return {...d, cpt:d.cpt + 3*L, board:d.board*(1 + 0.15*L), ev:Math.min(0.6, d.ev + 0.03*L)}; };
+const unlocked = (S, k) => (CFG.EQ[k].level || 1) <= (S.level || 1);
+const pitCap = S => CFG.PIT_CAP + ((S.level || 1) - 1)*350e3;
+
+/* ---------- New game ---------- */
+function newPit(name, type, reserve, strip, open=false){ return {name, type, reserve, start:reserve, strip, open, exc:0, shovel:0, ultra:0, drag:0, liab:0, rehabbed:false}; }
+function makeState(diff="normal", rng=Math.random){
+  const d = CFG.DIFF[diff];
+  const p1 = newPit("Pit 1", "thermal", 1.5e6, 6, true); p1.exc = 1;
+  const S = {
+    v:5, diff, goal:d.goal, month:0, cash:d.cash, debt:0,
+    price:{thermal:130, met:240}, hist:[{thermal:130, met:240}],
+    stock:{thermal:0, met:0},
+    morale:70, rep:60, cond:80,
+    exc:1, shovel:0, ultra:0, drag:0, truck:4, etruck:0, dozer:1, crew:2, eng:0, rescued:false, premium:1, ipcc:false,
+    level:1, deadline:CFG.MONTHS, payouts:0, myDivs:0, levelUp:null,
+    roster:"77", maint:"normal", sell:"now", quick:false,
+    pumps:false, wash:false, rail:0, safety:0,
+    wageMult:1, fuel:{mult:1, left:0}, strike:0, evFactor:1, bonusPaid:false, redMonths:0,   // redMonths = months over the facility limit
+    pits:[p1], nameIdx:0,
+    contract:null, offers:[], evSeen:{}, pending:null, meeting:null, propSeen:{},
+    board:{conf:60, target:0, qCoal:0, qProfit:0, qInc:0, stretch:false},
+    lti:0, hurt:{},
+    last:{weather:"clear", shipped:0, coal:0, profit:0, incident:false, breakdowns:0, line:""},
+    shares:50e6, myShares:1e6, sp:0, sp0:0, spHist:[], profHist:[],   // share register; your stake is performance rights
+    report:null, log:[], ach:{}, over:null, review:null,
+    stats:{mined:0, minedYear:0, profitYear:0, contractsDone:0, floodsBeaten:0, quartersMet:0, dirt:0},
+  };
+  log(S, `Site handed over: one excavator, four trucks, a dozer, two crews and a thermal pit. ${CFG.CHAIR} and the board expect results.`, "good");
+  makeOffers(S, rng);
+  S.sp = S.sp0 = fairPrice(S); S.spHist = [S.sp];
+  setTarget(S);
+  return S;
+}
+
+/* ---------- Pits and production ----------
+   Diggers are assigned per pit. Trucks, crews, dozers and engineers
+   are shared across working pits in proportion to digging power.
+   A dragline in a pit casts overburden aside, cutting its strip
+   ratio, so each tonne of coal needs less dirt moved by trucks. */
+const live = p => p.open && p.reserve > 0;
+const digPower = p => p.exc*CFG.EQ.exc.cap + p.shovel*CFG.EQ.shovel.cap + (p.ultra || 0)*CFG.EQ.ultra.cap;
+const working = S => S.pits.filter(p => live(p) && digPower(p) > 0);
+const idle = (S, k) => S[k] - S.pits.reduce((a,p) => a + (live(p) ? p[k] : 0), 0);
+// Depth: a pit is 5 benches deep; every bench mined out raises the strip ratio 10%
+const depthStage = p => p.start ? Math.min(4, Math.floor((1 - p.reserve/p.start)*5)) : 0;
+const stripOf = (p, dragDown=false) => p.strip * (1 + 0.1*depthStage(p)) * (p.drag && !dragDown ? 1 - CFG.DRAG_CUT : 1);
+const efficiency = (S, dozersDown=0) => 1 + Math.min(S.dozer - dozersDown, 3)*0.08 + Math.min(S.eng, 3)*0.04;
+// Per-pit plan: material moved, limiting factor and coal produced (before weather)
+function plan(S, down={exc:0, shovel:0, ultra:0, drag:0, truck:0, etruck:0, dozer:0}){
+  const w = working(S), total = w.reduce((a,p) => a + digPower(p), 0);
+  const r = CFG.ROSTERS[S.roster];
+  let excDown = down.exc, shDown = down.shovel, ulDown = down.ultra || 0, dragDown = down.drag;
+  const haul = (Math.max(0, S.truck - down.truck)*CFG.EQ.truck.cap + Math.max(0, S.etruck - (down.etruck || 0))*CFG.EQ.etruck.cap) * (S.ipcc ? CFG.IPCC.boost : 1);
+  return w.map(p => {
+    const le = Math.min(excDown, p.exc); excDown -= le;                 // breakdowns land on pits in order
+    const ls = Math.min(shDown, p.shovel); shDown -= ls;
+    const lu = Math.min(ulDown, p.ultra || 0); ulDown -= lu;
+    const dd = p.drag && dragDown > 0 ? (dragDown--, true) : false;
+    const share = digPower(p) / total;
+    const parts = {
+      Digging: (p.exc - le)*CFG.EQ.exc.cap + (p.shovel - ls)*CFG.EQ.shovel.cap + ((p.ultra || 0) - lu)*CFG.EQ.ultra.cap,
+      Hauling: haul * share,
+      Crews:   S.crew * CFG.CREW.cap * r.cap * share,
+      "Pit size": pitCap(S),
+    };
+    let limit = "Digging"; for(const k in parts) if(parts[k] < parts[limit]) limit = k;
+    const material = parts[limit] * efficiency(S, down.dozer);
+    const strip = stripOf(p, dd);
+    return {pit:p, limit, material, strip, coal:Math.min(material/(strip + 1), p.reserve)};
+  });
+}
+const coalRate = S => plan(S).reduce((a,x) => a + x.coal, 0);
+const mainPit = S => working(S).sort((a,b) => digPower(b) - digPower(a))[0] || null;
+
+/* ---------- Money helpers ---------- */
+function realised(S, type){
+  const spot = S.price[type];
+  if(type === "met") return spot * (S.wash ? 1.1 : 0.75);   // unwashed met coal sells at a discount
+  return spot * (S.wash ? 1.1 : 1);
+}
+const netPerT = (S, type) => realised(S, type)*(1 - CFG.ROYALTY) - D(S).cpt;   // cash kept per tonne sold
+const liability = S => S.pits.reduce((a,p) => a + (p.rehabbed ? 0 : p.liab), 0);
+const fleetCost = S => CFG.FLEET.reduce((a,k) => a + (S[k] || 0)*CFG.EQ[k].price, 0) + (S.ipcc ? CFG.IPCC.price : 0);
+const fleetValue = S => fleetCost(S) * CFG.RESALE * (0.5 + S.cond/200);
+function netWorth(S){
+  const stock = S.stock.thermal*netPerT(S,"thermal") + S.stock.met*netPerT(S,"met");
+  return S.cash + fleetValue(S) + stock + (S.wash ? CFG.WASH*0.4 : 0) - S.debt - liability(S);
+}
+/* ---------- Share price ----------
+   Fair value = (net worth + recent monthly profit x 30) per share,
+   scaled by sentiment (board confidence) and the coal price cycle.
+   Non-obvious: the traded price only moves 35% of the way toward
+   fair value each month, plus noise, so it lags and overshoots. */
+function fairPrice(S){
+  const earn = S.profHist.length ? S.profHist.reduce((a,b) => a + b, 0)/S.profHist.length : 0;
+  const value = Math.max(netWorth(S) + Math.max(0, earn)*30, 1e6);
+  const sentiment = 0.8 + S.board.conf/250;                                   // conf 60 → ×1.04
+  const cycle = Math.sqrt((S.price.thermal/130 + S.price.met/240)/2);         // coal boom lifts all miners
+  return value / S.shares * sentiment * cycle;
+}
+function moveShares(S, rng, incident){
+  const before = S.sp;
+  S.sp += (fairPrice(S) - S.sp)*0.35;
+  S.sp *= 1 + (rng() - 0.5)*0.08;
+  if(incident) S.sp *= 0.9;                                                   // market punishes safety failures
+  S.sp = Math.max(0.02, S.sp);
+  S.spHist.push(S.sp); if(S.spHist.length > 36) S.spHist.shift();
+  return S.sp/before - 1;
+}
+const mktCap = S => S.sp * S.shares;
+const stakeValue = S => S.sp * S.myShares;
+const openCost = S => CFG.OPEN * (S.rep < 30 ? 2 : 1);
+// The bank follows the board: strong backing lifts the limit, weak backing freezes it
+/* ---------- Debt facility ----------
+   Like a real miner's revolving facility. The limit is a borrowing
+   base: half the fleet's resale value + $6 per tonne of coal left in
+   working pits (capped at $40M) + half the wash plant, scaled by board backing.
+   Non-obvious: it's based on resale (not purchase) value so buying
+   gear on credit can't keep raising the limit in a loop.
+   Shortfalls draw automatically; you only get into trouble when the
+   debt sits above the limit (a covenant breach) for months. */
+function facilityLimit(S){
+  const reserves = working(S).reduce((a,p) => a + p.reserve, 0);              // only pits being dug count
+  const base = 0.5*fleetValue(S) + Math.min(reserves*CFG.FAC_PER_T, 40e6) + (S.wash ? CFG.WASH*0.5 : 0);
+  const backing = S.board.conf >= 75 ? 1.25 : S.board.conf < 30 ? 0.75 : 1;
+  return Math.max(CFG.FAC_MIN, Math.round(base*backing/1e6)*1e6);
+}
+const headroom = S => facilityLimit(S) - S.debt;
+const canSpend = (S, x) => S.cash + Math.max(0, headroom(S)) >= x;
+// Pay for something: cash first, then draw the facility in $1M steps
+function spend(S, x){
+  if(!canSpend(S, x)) return false;
+  if(S.cash < x){ const draw = Math.ceil((x - S.cash)/1e6)*1e6; S.debt += draw; S.cash += draw; }
+  S.cash -= x; return true;
+}
+const loanMax = facilityLimit;
+const overhaulCost = S => Math.round(fleetCost(S) * 0.05 * (100 - S.cond)/60);
+
+/* ---------- The board: quarterly targets and reviews ---------- */
+function setTarget(S){
+  const wet = CFG.WET.includes(S.month % 12) || CFG.WET.includes((S.month+1) % 12);
+  const push = S.board.conf < 40 ? 1.0 : 0.92;
+  S.board.target = Math.round(coalRate(S) * 3 * (wet ? 0.72 : push) / 5e3) * 5e3;
+  S.board.qCoal = 0; S.board.qProfit = 0; S.board.qInc = 0; S.board.qSp = S.sp;
+}
+function boardReview(S, rng){
+  const b = S.board, mult = D(S).board * (b.stretch ? 2 : 1), hit = b.target > 0 ? b.qCoal / b.target : 1;
+  let d = 0; const lines = [];
+  if(hit >= 1){ d += 8; lines.push(`You delivered ${kt(b.qCoal)} against a target of ${kt(b.target)}. Well done.`); S.stats.quartersMet++; }
+  else if(hit >= 0.85){ d -= 4*mult; lines.push(`You fell short: ${kt(b.qCoal)} against ${kt(b.target)}. Close is not good enough for long.`); }
+  else { d -= 12*mult; lines.push(`Production was ${kt(b.qCoal)} against a target of ${kt(b.target)}. That is a serious miss and I'll need an explanation.`); }
+  if(b.stretch && hit < 1) lines.push("You took the board's money on a promise. You did not keep it.");
+  if(b.qProfit < 0){ d -= 8*D(S).board; lines.push(`The site lost ${money(-b.qProfit)} this quarter.`); }
+  else if(b.qProfit > 6e6){ d += 3; lines.push(`Profit of ${money(b.qProfit)} is noted.`); }
+  if(b.qInc){ d -= 10*D(S).board*b.qInc; lines.push("A serious safety incident on your watch. The board takes this personally."); }
+  else if(S.lti >= 365){ d += 2; lines.push(`Over ${Math.floor(S.lti/365)} year${S.lti >= 730 ? "s" : ""} without a lost time injury. Keep it that way.`); }
+  const gearing = S.debt / facilityLimit(S);                                  // how much of the facility is used
+  if(gearing > 1){ d -= 6*D(S).board; lines.push(`You are over the bank facility limit. The bank is on the phone to me weekly.`); }
+  else if(gearing > 0.8){ d -= 2*D(S).board; lines.push(`The facility is ${Math.round(gearing*100)}% drawn. We are running hot on debt.`); }
+  const spMove = b.qSp ? S.sp/b.qSp - 1 : 0;                                  // shareholders' quarter
+  if(spMove <= -0.2){ d -= 5*D(S).board; lines.push(`PBR shares fell ${Math.round(-spMove*100)}% this quarter. Shareholders are ringing me.`); }
+  else if(spMove >= 0.2){ d += 4; lines.push(`PBR shares are up ${Math.round(spMove*100)}% this quarter. The market likes what you're doing.`); }
+  b.conf = clamp(b.conf + d, 0, 100); b.stretch = false;
+  let close;
+  if(b.conf <= 0) close = "The board has lost confidence in you. Clear your desk.";
+  else if(b.conf < 25) close = "Consider this a formal warning. One more quarter like this and we will find someone who can run the site.";
+  else if(b.conf < 50) close = "We expect a better result next quarter.";
+  else if(b.conf >= 75) close = "The board is pleased. The bank has been told we are backing you.";
+  else close = "Steady work. Keep at it.";
+  lines.push(close);
+  log(S, `Board review: confidence ${d >= 0 ? "up" : "down"} to ${Math.round(b.conf)}. ${close}`, "board");
+  S.review = {lines, conf:b.conf, delta:d};
+  if(b.conf <= 0){ S.over = {win:false, title:"Sacked", text:`${CFG.CHAIR} and the board let you go in ${dateStr(S.month-1)}. Net worth when you left: ${money(netWorth(S))}. Your performance rights lapse with your job.`}; return; }
+  setTarget(S);
+  S.meeting = rollProposal(S, rng);
+}
+
+/* ---------- Board meeting proposals ----------
+   After each review the owners put one proposal on the table.
+   when(S) = eligible; opts[].go returns a log line. Money from the
+   owners is real cash, but it comes with expectations attached. */
+const PROPOSALS = [
+  {id:"openpit", title:"Owners want a new pit", when:S => S.pits.some(p => !p.open && p.reserve > 0),
+   text:S => { const p = bestUnopened(S); return `The owners have looked at the drilling results for ${p.name} (${(p.reserve/1e6).toFixed(1)}Mt of ${p.type} coal, strip ${p.strip}). They'll put in half the cost if you open it now.`; },
+   opts:[
+     {label:"Open it with the board's help", hint:"You pay half, the pit opens today", go:S => { const p = bestUnopened(S), half = openCost(S)/2; spend(S, half) || (S.cash -= half); p.open = true; assignIdle(S, p); S.board.conf += 3; return `Opened ${p.name} with board funding. You paid ${money(half)}.`; }},
+     {label:"Not yet", hint:"Board confidence −4", go:S => { S.board.conf -= 4; return "Told the board the new pit can wait."; }},
+   ]},
+  {id:"explore", title:"Exploration program", when:S => S.pits.filter(p => !p.open && p.reserve > 0).length < 2,
+   text:() => "The owners want a pipeline of future pits. They'll inject $3M for a two-hole drilling program, starting today.",
+   opts:[
+     {label:"Run the program", hint:"Two new prospects, free", go:(S,r) => { S.cash += 2*CFG.EXPLORE; A.explore(S,r); A.explore(S,r); S.board.conf += 2; return "Ran the board-funded drilling program."; }},
+     {label:"Decline", hint:"Board confidence −3", go:S => { S.board.conf -= 3; return "Declined the exploration money."; }},
+   ]},
+  {id:"dragline", title:"Co-fund a dragline", when:S => S.drag === 0 && canSpend(S, 20e6) && S.board.conf >= 40,
+   text:() => "The owners will put $25M toward a dragline if you find the other $20M. They'll expect production to jump: next quarter's target goes up 20%.",
+   opts:[
+     {label:"Buy the dragline ($20M)", hint:"Target +20%, missing it costs double", go:S => { spend(S, 20e6); S.drag++; assignIdle(S, mainPit(S)); S.board.target = Math.round(S.board.target*1.2); S.board.stretch = true; return "Dragline ordered with board money. The owners are watching."; }},
+     {label:"Not now", hint:"", go:() => "Passed on the dragline."},
+   ]},
+  {id:"capital", title:"Expansion capital", when:S => S.board.conf >= 50,
+   text:() => "The owners offer $15M of expansion capital for fleet. In return, next quarter's target goes up 20% and a miss counts double.",
+   opts:[
+     {label:"Take the $15M", hint:"Cash now, stretch target", go:S => { S.cash += 15e6; S.board.target = Math.round(S.board.target*1.2); S.board.stretch = true; return "Took $15M of expansion capital. Promises made."; }},
+     {label:"Decline", hint:"", go:S => { S.board.conf += 1; return "Declined the capital. The board noted your caution."; }},
+   ]},
+  {id:"wash", title:"Wash plant deal", when:S => !S.wash && canSpend(S, 7.5e6),
+   text:() => "The owners will fund half a wash plant. Your share is $7.5M.",
+   opts:[
+     {label:"Build it ($7.5M)", hint:"+10% price, full price for met coal", go:S => { spend(S, 7.5e6); S.wash = true; return "Wash plant built with board funding."; }},
+     {label:"Not now", hint:"", go:() => "Passed on the wash plant."},
+   ]},
+  {id:"shovel", title:"Bigger digger", when:S => canSpend(S, 12e6) && working(S).length > 0,
+   text:() => "A face shovel has come up from another site. The owners will cover $10M if you pay the other $12M.",
+   opts:[
+     {label:"Buy it ($12M)", hint:"A 600kt/mo digger at half price", go:S => { spend(S, 12e6); S.shovel++; assignIdle(S, mainPit(S)); return "Face shovel delivered, half-funded by the board."; }},
+     {label:"Not now", hint:"", go:() => "Passed on the face shovel."},
+   ]},
+  {id:"dividend", title:"Owners want a dividend", when:S => S.cash >= 25e6,
+   text:() => "The owners would like a $10M dividend paid out of the site's cash.",
+   opts:[
+     {label:"Pay $10M", hint:"Board confidence +10", go:S => { S.cash -= 10e6; S.board.conf += 10; return "Paid the owners a $10M dividend. Margaret sent a thank-you note."; }},
+     {label:"Reinvest it", hint:"Board confidence −6", go:S => { S.board.conf -= 6; return "Kept the cash in the business. The owners aren't thrilled."; }},
+   ]},
+  {id:"costcut", title:"Cost-cutting order", when:S => S.board.qProfit < 0 || headroom(S) < 5e6,
+   text:() => "The owners are nervous about cash. They want maintenance cut to Low and one crew let go.",
+   opts:[
+     {label:"Do as they say", hint:"Costs down, morale −10, wear up", go:S => { S.maint = "low"; if(S.crew > 1) S.crew--; S.morale -= 10; S.board.conf += 6; return "Cut maintenance and let a crew go on the board's orders."; }},
+     {label:"Push back", hint:"Board confidence −8", go:S => { S.board.conf -= 8; return "Pushed back on the cost cuts. The board is not happy."; }},
+   ]},
+  {id:"safety", title:"Safety and wellbeing program", when:S => S.lti < 180 || S.morale < 45,
+   text:() => "After recent events the board proposes a $2M safety and wellbeing program for the crews.",
+   opts:[
+     {label:"Run it ($2M)", hint:"Morale +12, rep +5, incident risk halved for a year", go:S => { S.cash -= 2e6; S.morale += 12; S.rep += 5; S.safety = 12; return "Launched the safety and wellbeing program."; }},
+     {label:"Can't afford it", hint:"Board confidence −3", go:S => { S.board.conf -= 3; return "Knocked back the safety program."; }},
+   ]},
+];
+function bestUnopened(S){ return S.pits.filter(p => !p.open && p.reserve > 0).sort((a,b) => (b.type === "met") - (a.type === "met") || a.strip - b.strip)[0]; }
+function rollProposal(S, rng){
+  const ok = PROPOSALS.filter(p => p.when(S) && !(S.propSeen[p.id] > S.month - 9));
+  return ok.length ? pick(ok, rng).id : null;
+}
+function applyProposal(S, id, i, rng){
+  const p = PROPOSALS.find(x => x.id === id);
+  log(S, p.opts[i].go(S, rng), "board");
+  S.propSeen[id] = S.month; S.meeting = null;
+  S.morale = clamp(S.morale, 0, 100); S.rep = clamp(S.rep, 0, 100); S.board.conf = clamp(S.board.conf, 0, 100);
+}
+
+/* ---------- Dazza's shift line ---------- */
+function shiftLine(S, x, rng){
+  if(x.incident) return pick(["Worst day I've had on this site, boss. We need to pull our heads in.", "Nobody goes home hurt. Today someone did. Can't happen again."], rng);
+  if(x.weather === "flood") return S.pumps ? "Water everywhere but the pumps earned their keep. We kept digging." : "Pit's a swimming pool. Nothing we could do but wait it out.";
+  if(x.weather === "rain") return pick(["Haul roads were slop half the month. Did what we could.", "Rain, rain and more rain. Boys are sick of the mud."], rng);
+  if(S.cond < 35) return "Gear's held together with zip ties, boss. Big Kev's working double shifts.";
+  if(S.morale < 35) return pick(["Crib room's quiet. Too quiet. The boys are cheesed off.", "Morale's in the bin. People are looking at other jobs."], rng);
+  if(idle(S,"exc") + idle(S,"shovel") > 0) return "We've got diggers parked up doing nothing, boss. Put 'em to work.";
+  if(x.breakdowns >= 2) return "Lost a few machines this month. Big Kev reckons we're due an overhaul.";
+  if(x.profit > 5e6) return pick(["Cracker of a month. Shout the crib room a barbecue?", "Everything went right for once. Coal out the gate, money in the bank."], rng);
+  if(x.profit < 0) return pick(["Worked hard, but the numbers aren't there, boss.", "We dug it. Shame the money didn't follow."], rng);
+  if(S.board.target && S.board.qCoal < S.board.target*((S.month % 3 || 3)/3)*0.85) return "We're behind the board's number this quarter. Need a big month.";
+  if(S.roster === "ot") return "Overtime's paying the bills but the boys are running on fumes.";
+  return pick(["Solid month. No dramas.", "Ticked along nicely. Trucks moving, coal going out.", "Good month. Shazza reckons she set a new record on the ramp.", "Quiet one. Just how I like 'em."], rng);
+}
+
+/* ---------- Contract offers ---------- */
+function makeOffers(S, rng){
+  S.offers = [];
+  const base = Math.max(coalRate(S), 20e3);
+  for(let i=0;i<2;i++){
+    const type = rng() < 0.45 ? "met" : "thermal";
+    const months = 3 + Math.floor(rng()*5);
+    const tonnes = Math.round(base * months * (0.6 + rng()*0.7) / 5e3) * 5e3;
+    const repAdj = 0.92 + S.rep/600;
+    const price = Math.round(S.price[type] * (0.95 + rng()*0.2) * repAdj * (S.wash ? 1.1 : (type==="met" ? 0.8 : 1)));
+    S.offers.push({id:S.month + "-" + i, buyer:pick(CFG.BUYERS, rng), type, months, tonnes, price, penalty:Math.round(price*0.35)});
+  }
+}
+
+/* ---------- Event cards ---------- */
+const EVENTS = [
+  {id:"union", icon:"i-people", title:"Pay claim", when:S => S.month >= 6,
+   text:"Robbo's in your office with the union paperwork. The crews want a 6% pay rise.",
+   opts:[
+     {label:"Agree to 6%", hint:"Wages up for good, morale +12", go:S => { S.wageMult *= 1.06; S.morale += 12; return "Agreed to 6%. Robbo shook your hand on the way out."; }},
+     {label:"Meet them at 3%", hint:"Wages up a little, morale +4", go:S => { S.wageMult *= 1.03; S.morale += 4; return "Settled at 3%. Grumbles, but they're working."; }},
+     {label:"Refuse", hint:"Morale −15, risk of a walk-off", go:(S,r) => { S.morale -= 15; if(r() < 0.45){ S.strike = 1; return "Refused. Robbo called a stop-work and the crews walked off."; } return "Refused. They're filthy, but nobody walked."; }},
+   ]},
+  {id:"cyclone", icon:"i-storm", title:"Cyclone warning", when:S => CFG.WET.includes(S.month % 12),
+   text:"BOM has a cyclone tracking toward the coast. Dazza wants to know if he's standing the crews down.",
+   opts:[
+     {label:"Stand the site down", hint:"Lose 40% of this month's output, no risk", go:S => { S.evFactor *= 0.6; S.rep += 2; S.morale += 3; return "Stood down for the cyclone. Everyone home with their families."; }},
+     {label:"Keep working", hint:"40% chance of storm damage", go:(S,r) => { if(r() < 0.4){ S.cond -= 20; S.cash -= 3e6; S.rep -= 5; S.morale -= 8; return "Kept working. The storm wrecked gear: $3M damage, and the crews won't forget it."; } return "Kept working. It crossed further north. Lucky."; }},
+   ]},
+  {id:"usedtruck", icon:"i-truck", title:"Mate's selling a truck", when:S => S.cash > 2.5e6,
+   text:"An old mate from Dysart is selling a second-hand haul truck. Big Kev reckons it's tired but honest.",
+   opts:[
+     {label:"Buy it for $2.5M", hint:"Half the new price, fleet condition −6", go:S => { S.cash -= 2.5e6; S.truck++; S.cond -= 6; return "Bought a second-hand truck for $2.5M."; }},
+     {label:"Pass", hint:"", go:() => "Passed on the old truck."},
+   ]},
+  {id:"inspector", icon:"i-clip", title:"Mines inspector on site", when:S => S.month >= 3,
+   text:"A mines inspector has turned up at the gate for an unannounced audit.",
+   opts:[
+     {label:"Show them everything", hint:"Lose 10% output, reputation +5", go:S => { S.evFactor *= 0.9; S.rep += 5; return "Full audit. Inspector left impressed with Dazza's paperwork."; }},
+     {label:"Rush them through", hint:"Saves time, risk of a fine", go:(S,r) => { const risk = S.rep >= 60 ? 0.25 : 0.55; if(r() < risk){ S.cash -= 1.5e6; S.rep -= 10; S.board.conf -= 5; return "Rushed audit. They found problems: $1.5M fine, and the board heard about it."; } return "Rushed them through. Nothing found."; }},
+   ]},
+  {id:"sponsor", icon:"i-people", title:"Footy club sponsorship", when:() => true,
+   text:"Shazza coaches the junior footy club. They're chasing a sponsor for the jerseys.",
+   opts:[
+     {label:"Sponsor them ($250k)", hint:"Reputation +8, morale +4", go:S => { S.cash -= 250e3; S.rep += 8; S.morale += 4; return "Sponsored the junior footy club. Shazza's stoked."; }},
+     {label:"Not this year", hint:"Reputation −3, morale −2", go:S => { S.rep -= 3; S.morale -= 2; return "Knocked back the footy club."; }},
+   ]},
+  {id:"fuel", icon:"i-dollar", title:"Diesel price spike", when:S => S.fuel.left === 0,
+   text:"Diesel's jumped overnight. Your fuel supplier offers to lock in a price for six months.",
+   opts:[
+     {label:"Lock it in ($1M)", hint:"Running costs steady for 6 months", go:S => { S.cash -= 1e6; S.fuel = {mult:0.97, left:6}; return "Locked in fuel for six months."; }},
+     {label:"Ride it out", hint:"Running costs +25% for 4 months", go:S => { S.fuel = {mult:1.25, left:4}; return "Riding out the diesel spike."; }},
+   ]},
+  {id:"grad", icon:"i-people", title:"Graduate engineer", when:S => S.eng < 3,
+   text:"A sharp graduate mining engineer from CQUni wants a start on your site.",
+   opts:[
+     {label:"Hire them", hint:"+4% efficiency, $60k/month", go:S => { S.eng++; return "Hired a graduate engineer. Dazza's already showing them the ropes."; }},
+     {label:"No room", hint:"", go:() => "Passed on the grad."},
+   ]},
+  {id:"rival", icon:"i-dollar", title:"Rival wants your coal", when:S => S.stock.thermal + S.stock.met > 20e3,
+   text:"A neighbouring mine is short on a shipment and wants your whole stockpile, 15% over spot, cash today.",
+   opts:[
+     {label:"Sell it all", hint:"Instant cash, uses no rail", go:S => { const v = (S.stock.thermal*netPerT(S,"thermal") + S.stock.met*netPerT(S,"met"))*1.15; S.cash += v; S.stock = {thermal:0, met:0}; return "Sold the stockpile to the neighbours for " + money(v) + "."; }},
+     {label:"Keep it", hint:"", go:() => "Kept the stockpile."},
+   ]},
+  {id:"cattle", icon:"i-truck", title:"Cattle on the haul road", when:() => true,
+   text:"A mob of the neighbour's cattle has pushed through the fence onto the haul road. Macca's on the radio.",
+   opts:[
+     {label:"Stop and muster", hint:"Lose 5% output", go:S => { S.evFactor *= 0.95; S.rep += 1; return "Stopped to muster the cattle back. The neighbour dropped off a slab of beer."; }},
+     {label:"Push on", hint:"Risk of a damaged truck", go:(S,r) => { if(r() < 0.25){ S.cash -= 600e3; S.rep -= 4; return "Macca's truck hit a steer. $600k repairs and an angry neighbour."; } return "Pushed on. The cattle got out of the way."; }},
+   ]},
+  {id:"geo", icon:"i-drill", title:"Geologist's hunch", when:S => !!mainPit(S),
+   text:"Your geologist reckons the seam thickens to the east of your main pit.",
+   opts:[
+     {label:"Drill it ($800k)", hint:"50% chance of +400kt reserve", go:(S,r) => { S.cash -= 800e3; const p = mainPit(S); if(p && r() < 0.5){ p.reserve += 4e5; return "Drilling paid off at " + p.name + ": +400kt of coal."; } return "Dry holes. The seam pinches out."; }},
+     {label:"Not now", hint:"", go:() => "Shelved the drilling."},
+   ]},
+  {id:"dealer", icon:"i-dollar", title:"Dealer's end-of-year sale", when:S => S.cash > CFG.EQ.exc.price*0.8,
+   text:"The equipment dealer has a new excavator going at 20% off, this month only.",
+   opts:[
+     {label:"Buy it (" + money(CFG.EQ.exc.price*0.8) + ")", hint:"", go:S => { S.cash -= CFG.EQ.exc.price*0.8; S.exc++; assignIdle(S); S.cond = Math.min(100, S.cond + 5); return "Bought a discounted excavator."; }},
+     {label:"Pass", hint:"", go:() => "Passed on the excavator."},
+   ]},
+  {id:"roadbase", icon:"i-truck", title:"Highway job wants fill", when:S => S.stats.dirt > 300e3,
+   text:"The Bruce Highway upgrade crew want road base off your dumps. Cash up front.",
+   opts:[
+     {label:"Sell them a load ($1.5M)", hint:"Free money from dirt you've already moved", go:S => { S.cash += 1.5e6; S.rep += 2; return "Sold road base to the highway job for $1.5M."; }},
+     {label:"Sell a big load ($2.8M)", hint:"Trucks diverted: lose 10% output this month", go:S => { S.cash += 2.8e6; S.evFactor *= 0.9; S.rep += 2; return "Sold a big load of fill for $2.8M."; }},
+   ]},
+  {id:"cargo", icon:"i-dollar", title:"Short ship at the port", when:() => true,
+   text:"A ship at Gladstone is short a cargo. The buyer will pay 25% over spot for anything you rail down this month.",
+   opts:[
+     {label:"Load it up", hint:"+25% on this month's spot sales", go:S => { S.premium = 1.25; S.sell = "now"; return "Railing everything we can to the short ship at +25%."; }},
+     {label:"Pass", hint:"", go:() => "Let the short ship go."},
+   ]},
+  {id:"grant", icon:"i-dollar", title:"Regional jobs grant", when:S => S.month >= 4,
+   text:"The state government is paying miners to create local jobs: $1M if you put on another crew.",
+   opts:[
+     {label:"Hire a crew, take the grant", hint:"+1 crew and $1M cash", go:S => { S.crew++; S.cash += 1e6; S.morale += 3; return "Hired a local crew and banked the $1M jobs grant."; }},
+     {label:"No thanks", hint:"", go:() => "Passed on the jobs grant."},
+   ]},
+  {id:"hire", icon:"i-truck", title:"Contractor wants your fleet", when:S => S.truck >= 5,
+   text:"A contractor on the next lease is short of trucks. He'll pay $900k to borrow two of yours for the month.",
+   opts:[
+     {label:"Hire them out ($900k)", hint:"Two fewer trucks this month", go:S => { S.cash += 9e5; S.evFactor *= Math.max(0.5, 1 - 2/S.truck); return "Hired two trucks to the contractor for $900k."; }},
+     {label:"Need them", hint:"", go:() => "Kept the trucks home."},
+   ]},
+  {id:"fatigue", icon:"i-people", title:"Fatigue complaint", when:S => S.roster === "ot",
+   text:"Jules has written to you: the overtime roster has people nodding off in the cabs.",
+   opts:[
+     {label:"Back to 7 on 7 off", hint:"Roster changes now, morale +6", go:S => { S.roster = "77"; S.morale += 6; S.rep += 2; return "Took the crews off overtime after Jules's letter."; }},
+     {label:"Keep the overtime", hint:"Morale −8, safety risk up", go:S => { S.morale -= 8; S.cond -= 3; return "Kept the overtime. The crib room's gone quiet."; }},
+   ]},
+];
+function rollEvent(S, rng){
+  if(rng() > D(S).ev) return null;
+  const ok = EVENTS.filter(e => e.when(S) && !(S.evSeen[e.id] > S.month - 8));
+  return ok.length ? pick(ok, rng).id : null;
+}
+function applyChoice(S, id, i, rng){
+  const ev = EVENTS.find(e => e.id === id);
+  const msg = ev.opts[i].go(S, rng);
+  S.evSeen[id] = S.month;
+  S.morale = clamp(S.morale, 0, 100); S.rep = clamp(S.rep, 0, 100); S.cond = clamp(S.cond, 0, 100); S.board.conf = clamp(S.board.conf, 0, 100);
+  log(S, msg);
+}
+
+/* ---------- The monthly turn ---------- */
+function resolveMonth(S, rng){
+  const m = S.month % 12, maint = CFG.MAINT[S.maint], roster = CFG.ROSTERS[S.roster];
+
+  // 1. Breakdowns: worse when the fleet is worn
+  const failRate = maint.fail * (1 + (100 - S.cond)/60);
+  const down = Object.fromEntries(CFG.FLEET.map(k => [k, 0])); let repair = 0;
+  for(const k in down) for(let i=0;i<S[k];i++) if(rng() < failRate){ down[k]++; repair += CFG.EQ[k].price*0.04; }
+  const breakdowns = Object.values(down).reduce((a,b) => a + b, 0);
+  const dl = Object.entries(down).filter(([,n]) => n).map(([k,n]) => `${n} ${CFG.EQ[k].name.toLowerCase()}`);
+  if(dl.length) log(S, "Breakdown: " + dl.join(", ") + " out for the month. Big Kev's on it.", "bad");
+
+  // 2. Weather: wet season rain slows work; floods stop it unless pumps are in
+  let weather = 1, wx = "clear";
+  if(CFG.WET.includes(m)){
+    const roll = rng();
+    if(roll < 0.12){ wx = "flood"; weather = S.pumps ? 0.75 : 0; if(S.pumps) S.stats.floodsBeaten++; log(S, S.pumps ? "Flood! Pumps kept the pits going." : "Flood! Pits under water. No digging this month.", "wet"); }
+    else if(roll < 0.5){ wx = "rain"; weather = 0.65; log(S, "Heavy rain. Haul roads shut half the month.", "wet"); }
+  }
+
+  // 3. Safety: low morale, worn gear or overtime can get someone hurt
+  let incident = false;
+  let risk = Math.max(0, (40 - S.morale)/100*0.6) + Math.max(0, (30 - S.cond)/100*0.4) + (S.roster === "ot" ? 0.01 : 0);
+  if(S.safety > 0){ risk *= 0.5; S.safety--; }
+  if(rng() < risk){
+    incident = true; S.lti = 0;
+    const who = pick(CFG.CREW_NAMES.slice(1), rng).name; S.hurt[who] = 3;
+    log(S, `Serious incident: ${who} was hurt and is in Rockhampton Hospital. Site shut for the month, $2M fine.`, "bad");
+  } else S.lti += 30;
+
+  // 4. Production across working pits
+  const rows = plan(S, down);
+  let coal = 0, dirt = 0;
+  for(const x of rows){
+    let mat = x.material * weather * S.evFactor;
+    if(S.strike) mat *= 0.75;
+    if(incident) mat = 0;
+    const c = Math.min(mat / (x.strip + 1), x.pit.reserve), stage0 = depthStage(x.pit);
+    // Overburden moved by trucks (a dragline's cast dirt doesn't count: it never leaves the pit)
+    dirt += c * x.strip;
+    x.pit.reserve -= c; x.pit.liab += c * CFG.REHAB_PER_T; S.stock[x.pit.type] += c; coal += c;
+    if(depthStage(x.pit) > stage0 && x.pit.reserve > 0) log(S, `${x.pit.name} is down to bench ${depthStage(x.pit) + 1}. Deeper means more dirt per tonne: strip ratio now ${stripOf(x.pit).toFixed(1)}.`, "wet");
+    if(x.pit.reserve <= 0){ x.pit.reserve = 0; x.pit.exc = 0; x.pit.shovel = 0; x.pit.ultra = 0; x.pit.drag = 0; log(S, `${x.pit.name} is mined out. Its gear is idle until you assign it.`, "bad"); }
+  }
+  S.strike = 0;
+  S.stats.mined += coal; S.stats.minedYear += coal; S.board.qCoal += coal; S.stats.dirt += dirt + coal;
+  const fillRev = dirt * CFG.FILL_PRICE;                      // road base & fill sold off the dumps
+
+  // 5. Shipping: contract first, then spot, within rail capacity
+  let railLeft = CFG.RAIL[S.rail].cap, contractRev = 0, spotRev = 0, shipped = 0, shipCost = 0;
+  const c = S.contract;
+  if(c){
+    const amt = Math.min(c.tonnes - c.delivered, S.stock[c.type], railLeft);
+    S.stock[c.type] -= amt; c.delivered += amt; railLeft -= amt; shipped += amt;
+    contractRev = amt * c.price * (1 - CFG.ROYALTY); shipCost += amt * D(S).cpt;
+  }
+  if(S.sell === "now"){
+    for(const t of ["met","thermal"]){
+      const amt = Math.min(S.stock[t], railLeft);
+      S.stock[t] -= amt; railLeft -= amt; shipped += amt;
+      spotRev += amt * realised(S, t) * S.premium * (1 - CFG.ROYALTY); shipCost += amt * D(S).cpt;
+    }
+  }
+  S.premium = 1;
+  const revenue = contractRev + spotRev + fillRev;
+
+  // 6. Costs
+  const opCost = (CFG.FLEET.reduce((a,k) => a + (S[k] || 0)*CFG.EQ[k].op, 0) + (S.ipcc ? CFG.IPCC.op : 0)) * maint.cost * S.fuel.mult;
+  const wages = S.crew * CFG.CREW.wage * roster.wage * S.wageMult + S.eng * 60e3;
+  const overhead = CFG.OVERHEAD + Math.max(0, rows.length - 1) * CFG.EXTRA_PIT_OVERHEAD;
+  const rail = CFG.RAIL[S.rail].fee, interest = S.debt * CFG.LOAN_RATE, fine = incident ? 2e6 : 0;
+  let penalty = 0;
+
+  // 7. Contract deadline
+  if(c){
+    c.left--;
+    if(c.delivered >= c.tonnes){ S.rep += 6; S.stats.contractsDone++; log(S, `Contract with ${c.buyer} delivered in full. Reputation up.`, "good"); S.contract = null; }
+    else if(c.left <= 0){ const short = c.tonnes - c.delivered; penalty = short * c.penalty; S.rep -= 10; log(S, `Missed the ${c.buyer} contract by ${kt(short)}. Penalty ${money(penalty)}.`, "bad"); S.contract = null; }
+  }
+  const costs = opCost + wages + overhead + rail + shipCost + interest + repair + fine + penalty;
+  const profit = revenue - costs;
+  S.cash += profit; S.stats.profitYear += profit; S.board.qProfit += profit; if(incident) S.board.qInc++;
+
+  // 8. Morale, reputation, condition, injuries heal
+  let dm = (70 - S.morale)*0.1 + roster.morale;
+  if(rows.some(x => x.limit === "Crews") && S.roster !== "44") dm -= 2;
+  if(S.maint === "high") dm += 1; if(S.maint === "low") dm -= 1;
+  if(incident) dm -= 15;
+  if(S.lti > 0 && S.lti % 360 === 0){ dm += 5; log(S, `${S.lti/360} year${S.lti >= 720 ? "s" : ""} without a lost time injury. Barbecue at the crib room.`, "good"); }
+  S.morale = clamp(S.morale + dm, 0, 100);
+  const unrehabbed = S.pits.filter(p => p.reserve <= 0 && !p.rehabbed).length;
+  S.rep = clamp(S.rep + (60 - S.rep)*0.03 - unrehabbed*1.5 - (incident ? 12 : 0), 0, 100);
+  const condBefore = S.cond;
+  S.cond = clamp(S.cond - maint.wear - (S.roster === "ot" ? 1 : 0), 0, 100);
+  if(condBefore >= 40 && S.cond < 40) log(S, "Fleet condition under 40%. Big Kev says breakdowns and injuries are coming unless you overhaul or lift maintenance.", "bad");
+  for(const k in S.hurt) if(--S.hurt[k] <= 0){ delete S.hurt[k]; log(S, `${k} is back on site after the injury.`, "good"); }
+  if(S.fuel.left > 0 && --S.fuel.left === 0){ S.fuel.mult = 1; log(S, "Diesel prices back to normal."); }
+  S.evFactor = 1; S.bonusPaid = false;
+
+  // 9. Prices: pulled toward long-run means, with shared shocks
+  const before = {...S.price};
+  for(const t of ["thermal","met"]) S.price[t] += (CFG.MEAN[t] - S.price[t])*0.1 + S.price[t]*(rng()-0.5)*CFG.VOL[t]*(1 + 0.1*((S.level || 1) - 1));
+  const shock = rng();
+  if(shock < 0.05){ S.price.thermal *= 1.2; S.price.met *= 1.3; log(S, "Steel demand surging in Asia. Prices jump, met coal most.", "good"); }
+  else if(shock < 0.10){ S.price.thermal *= 0.8; S.price.met *= 0.72; log(S, "Global slump. Coal prices drop hard.", "bad"); }
+  S.price.thermal = clamp(S.price.thermal, 60, 320); S.price.met = clamp(S.price.met, 110, 520);
+  S.hist.push({...S.price}); if(S.hist.length > 36) S.hist.shift();
+
+  // 9b. Share price: last six months of profit feed earnings, then the market moves
+  S.profHist.push(profit); if(S.profHist.length > 6) S.profHist.shift();
+  const spChg = moveShares(S, rng, incident);
+  if(spChg <= -0.12) log(S, `PBR shares dropped ${Math.round(-spChg*100)}% to $${S.sp.toFixed(2)}.`, "bad");
+  else if(spChg >= 0.12) log(S, `PBR shares jumped ${Math.round(spChg*100)}% to $${S.sp.toFixed(2)}.`, "good");
+
+  // 10. Report + what the scene and shift report need
+  S.last = {weather:wx, shipped, coal, dirt:dirt + coal, profit, incident, breakdowns, spChg, line:""};
+  S.last.line = shiftLine(S, S.last, rng);
+  S.report = [
+    ["Dirt moved", kt(dirt + coal)], ["Coal mined", kt(coal) + (rows.length > 1 ? ` (${rows.length} pits)` : "")], ["Coal shipped", kt(shipped)],
+    ...(contractRev ? [["Contract sales", money(contractRev), "pos"]] : []),
+    ["Spot sales", money(spotRev), "pos"],
+    ["Road base & fill sales", money(fillRev), "pos"],
+    ["Fleet running", "-" + money(opCost), "neg"], ["Wages", "-" + money(wages), "neg"],
+    ["Rail, port & processing", "-" + money(shipCost), "neg"], ["Overhead", "-" + money(overhead), "neg"],
+    ...(rail ? [["Rail slots", "-" + money(rail), "neg"]] : []),
+    ...(repair ? [["Repairs", "-" + money(repair), "neg"]] : []),
+    ...(interest ? [["Interest", "-" + money(interest), "neg"]] : []),
+    ...(fine ? [["Fine", "-" + money(fine), "neg"]] : []),
+    ...(penalty ? [["Contract penalty", "-" + money(penalty), "neg"]] : []),
+    ["Profit", money(profit), profit >= 0 ? "pos" : "neg"],
+    ["Thermal next month", "$" + S.price.thermal.toFixed(0) + " (" + (S.price.thermal >= before.thermal ? "+" : "") + (S.price.thermal - before.thermal).toFixed(0) + ")"],
+    ["Met next month", "$" + S.price.met.toFixed(0) + " (" + (S.price.met >= before.met ? "+" : "") + (S.price.met - before.met).toFixed(0) + ")"],
+    ["PBR share price", "$" + S.sp.toFixed(2) + " (" + (spChg >= 0 ? "+" : "") + (spChg*100).toFixed(1) + "%)", spChg >= 0 ? "pos" : "neg"],
+  ];
+
+  // 11. Year-end review in the log
+  if(m === 11){
+    log(S, `Financial year ${Math.floor(S.month/12)+1} wrap: mined ${(S.stats.minedYear/1e6).toFixed(2)}Mt, profit ${money(S.stats.profitYear)}, net worth ${money(netWorth(S))}.`, "star");
+    S.stats.minedYear = 0; S.stats.profitYear = 0;
+  }
+
+  // 12. Clock, offers, board review + meeting each quarter, achievements
+  S.month++; S.review = null;
+  if(S.month % 3 === 0){ if(!S.contract) makeOffers(S, rng); boardReview(S, rng); }
+  checkAchievements(S);
+
+  // 13. Win / lose
+  // Shortfalls draw on the facility automatically, even past the limit
+  if(S.cash < 0){ const draw = Math.ceil(-S.cash/1e6)*1e6; S.debt += draw; S.cash += draw; log(S, `Drew ${money(draw)} on the facility to cover the month.`); }
+  const limit = facilityLimit(S);
+  S.redMonths = S.debt > limit ? S.redMonths + 1 : 0;
+  const nw = netWorth(S), redLimit = D(S).red;
+  if(S.redMonths > 0 && S.redMonths < redLimit) log(S, `Over the facility limit (${money(S.debt)} drawn of ${money(limit)}). ${redLimit - S.redMonths} more month${redLimit - S.redMonths > 1 ? "s" : ""} in breach and the bank calls in administrators.`, "bad");
+  if(S.over) return S.last;                                    // sacked by the board
+  if(S.redMonths >= redLimit && !S.rescued){
+    // One-time rescue: the owners inject equity rather than lose the mine
+    S.rescued = true; S.redMonths = 0; S.debt = Math.max(0, S.debt - 20e6); S.board.conf = clamp(S.board.conf - 15, 1, 100);
+    log(S, "The owners paid $20M off the facility to keep the bank happy. There won't be a second rescue.", "board");
+    const lines = ["The bank was about to call in administrators. The owners have paid $20M off the facility to keep the mine alive.", "This is a one-time rescue. Get the site making money, and ask Kylie what to fix first.", "There will not be a second cheque."];
+    S.review = S.review ? {...S.review, lines:[...S.review.lines, ...lines], conf:S.board.conf} : {lines, conf:S.board.conf, delta:-15};
+  }
+  if(S.redMonths >= redLimit) S.over = {win:false, title:"Administrators called in", text:`The bank stayed over its limit for too long and took the keys in ${dateStr(S.month-1)}. Final net worth ${money(nw)}.`};
+  else if(nw >= S.goal) levelUp(S);
+  else if(false) S.over = {win:true, title:"You're the Pit Boss", text:`You hit ${money(nw)} in ${dateStr(S.month-1)}, with ${CFG.MONTHS - S.month} months to spare. PBR trades at $${S.sp.toFixed(2)} and your stake is worth ${money(stakeValue(S))}. ${CFG.CHAIR} has offered you a seat on the board.`};
+  else if(false) S.over = {win:true, title:"Ten years done", text:`You ran the mine for ten years and finished on ${money(nw)}. PBR trades at $${S.sp.toFixed(2)} and your stake is worth ${money(stakeValue(S))}. Legend.`};
+  else if(S.month >= S.deadline && S.level > 1) S.over = {win:true, title:"Run complete", text:`Time's up on level ${S.level} (${CFG.LEVELS[Math.min(S.level-1, CFG.LEVELS.length-1)]}). You cleared ${S.level - 1} level${S.level > 2 ? "s" : ""}, paid investors ${money(S.payouts)} and banked ${money(S.myDivs)} in dividends yourself. Your PBR stake is worth ${money(stakeValue(S))}.`};
+  else if(S.month >= S.deadline) S.over = {win:false, title:"Ten years done", text:`You finished on ${money(nw)}, short of the ${money(S.goal)} target. Your PBR stake is worth ${money(stakeValue(S))}. The board thanks you for your service.`};
+  if(S.over) S.meeting = null;
+  return S.last;
+}
+
+/* ---------- Level up ----------
+   Goal hit: pay investors a special dividend out of spare cash (40%
+   of cash above $8M at 60%; you get your share via your 1M shares),
+   then set the next level's goal (2.4x net worth + $60M x level), a 72-month
+   deadline, and unlock the next tier of gear. */
+function levelUp(S){
+  const payout = Math.round(Math.max(0, S.cash - 8e6) * 0.6 / 1e5) * 1e5;
+  const dps = payout / S.shares, mine = dps * S.myShares;
+  S.cash -= payout; S.payouts += payout; S.myDivs += mine;
+  S.sp = Math.max(0.02, S.sp - dps);                              // shares go ex-dividend
+  const done = S.level; S.level++;
+  S.goal = Math.round((netWorth(S)*2.4 + 60e6*S.level)/5e6)*5e6;
+  S.deadline = S.month + CFG.LEVEL_MONTHS;
+  S.board.conf = clamp(S.board.conf + 15, 0, 100);
+  const unlocks = [...Object.entries(CFG.EQ).filter(([,e]) => e.level === S.level).map(([,e]) => e.name), ...(CFG.IPCC.level === S.level ? ["In-pit crusher-conveyor"] : [])];
+  const name = CFG.LEVELS[Math.min(S.level-1, CFG.LEVELS.length-1)];
+  S.levelUp = {done, level:S.level, name, payout, mine, goal:S.goal, deadline:S.deadline, unlocks};
+  log(S, `Level ${done} complete. Paid investors ${money(payout)} (your cut ${money(mine)}). Level ${S.level}: ${name}.`, "star");
+}
+
+/* ---------- Achievements ---------- */
+const ACH = [
+  {id:"mt1",   text:"First million tonnes mined",      test:S => S.stats.mined >= 1e6},
+  {id:"mt5",   text:"Five million tonnes mined",       test:S => S.stats.mined >= 5e6},
+  {id:"two",   text:"Two pits working at once",        test:S => working(S).length >= 2},
+  {id:"shovel",text:"Bought a face shovel",            test:S => S.shovel >= 1},
+  {id:"drag",  text:"Dragline swinging",               test:S => S.pits.some(p => live(p) && p.drag)},
+  {id:"met",   text:"Opened a met coal pit",           test:S => S.pits.some(p => p.open && p.type === "met")},
+  {id:"deal",  text:"Delivered a contract in full",    test:S => S.stats.contractsDone >= 1},
+  {id:"q4",    text:"Hit the board target 4 times",    test:S => S.stats.quartersMet >= 4},
+  {id:"lti",   text:"Two years without an LTI",        test:S => S.lti >= 720},
+  {id:"flood", text:"Pumped your way through a flood", test:S => S.stats.floodsBeaten >= 1},
+  {id:"rehab", text:"Rehabilitated a mined-out pit",   test:S => S.pits.some(p => p.rehabbed)},
+  {id:"rail",  text:"Built a dedicated rail line",     test:S => S.rail === 3},
+  {id:"debt",  text:"Facility paid off, $20M in the bank", test:S => S.debt === 0 && S.cash >= 20e6 && S.month > 12},
+  {id:"half",  text:"Halfway to the goal",             test:S => netWorth(S) >= S.goal/2},
+  {id:"dirt",  text:"Ten million tonnes of dirt moved", test:S => S.stats.dirt >= 10e6},
+  {id:"lv2",   text:"Reached level 2",                 test:S => S.level >= 2},
+  {id:"lv4",   text:"Reached level 4",                 test:S => S.level >= 4},
+  {id:"pay50", text:"Paid investors $50M",             test:S => S.payouts >= 50e6},
+  {id:"sp2",   text:"PBR share price doubled",         test:S => S.sp >= S.sp0*2},
+  {id:"sp5",   text:"PBR a five-bagger",               test:S => S.sp >= S.sp0*5},
+];
+function checkAchievements(S){
+  for(const a of ACH) if(S.ach[a.id] == null && a.test(S)){ S.ach[a.id] = S.month; log(S, "Achievement: " + a.text, "star"); }
+}
+
+/* ---------- Kylie, site admin: the monthly to-do list ----------
+   Looks at the site and returns prioritised tips, each with an
+   optional one-tap action {fn, args, label} that calls A[fn].
+   Buy tips are only given when the extra coal pays for the machine's
+   running cost, so following Kylie should make money. */
+function gainFrom(S, k){
+  // Coal per month gained by adding one unit of k (diggers go to the main pit)
+  const before = coalRate(S), mp = mainPit(S) || S.pits.find(live);
+  S[k] = (S[k] || 0) + 1; if(CFG.DIGGERS.includes(k) && mp) mp[k] = (mp[k] || 0) + 1;
+  const after = coalRate(S);
+  S[k]--; if(CFG.DIGGERS.includes(k) && mp) mp[k]--;
+  return after - before;
+}
+function advice(S){
+  const out = [], add = (pri, text, fn, args=[], label="") => out.push({pri, text, fn, args, label});
+  const rate = coalRate(S), w = working(S), plans = plan(S);
+  const last = S.profHist.length ? S.profHist[S.profHist.length-1] : null;
+  const months = w.length ? w.reduce((a,p) => a + p.reserve, 0) / Math.max(rate, 1) : 0;
+  const bestType = (mainPit(S) || {type:"thermal"}).type, margin = netPerT(S, bestType);
+  // Idle gear first: it costs money and digs nothing
+  const idleN = CFG.DIGGERS.reduce((a,k) => a + idle(S,k), 0) + idle(S,"drag");
+  if(idleN > 0 && S.pits.some(live)) add(100, `${idleN} machine${idleN > 1 ? "s are" : " is"} parked up costing money. Put ${idleN > 1 ? "them" : "it"} to work.`, "assignAll", [], "Assign now");
+  // Nothing digging
+  if(!w.length){
+    const u = bestUnopened(S);
+    if(u) add(98, `No pit is digging. Open ${u.name} (${u.type}, strip ${u.strip}).`, "openBest", [], `Open (${money(openCost(S))})`);
+    else add(98, "You're out of coal. Explore for a new pit.", "explore", [], `Explore (${money(CFG.EXPLORE)})`);
+  }
+  // Cash emergencies
+  const lim = facilityLimit(S), room = lim - S.debt;
+  if(room < 0) add(99, `You're ${money(-room)} over the bank facility. Sell the stockpile or spare gear and stop spending: ${D(S).red - S.redMonths} month${D(S).red - S.redMonths === 1 ? "" : "s"} before the bank acts.`, S.stock.thermal + S.stock.met > 10e3 && S.sell === "hold" ? "setSell" : null, ["now"], "Sell stockpile");
+  else if(room < 8e6 && S.debt > 0) add(84, `Only ${money(room)} of facility headroom left. Don't commit to big buys until profit rebuilds it.`);
+  if(S.sell === "hold" && S.stock.thermal + S.stock.met > 20e3 && room < 10e6) add(92, "Coal is sitting on the stockpile while cash is tight. Sell it.", "setSell", ["now"], "Sell monthly");
+  if(last != null && last < 0 && S.last.weather === "clear" && !S.last.incident){
+    const leaks = [["running gear you don't need", CFG.FLEET.reduce((a,k) => a + (S[k] || 0)*CFG.EQ[k].op, 0)], ["wages", S.crew*CFG.CREW.wage*S.wageMult], ["loan interest", S.debt*CFG.LOAN_RATE]].sort((a,b) => b[1] - a[1]);
+    add(91, `Last month lost ${money(-last)}. Biggest cost is ${leaks[0][0]} (${money(leaks[0][1])}/mo). Hold off buying until you're back in the black.`);
+  }
+  // Rail bottleneck: coal you can't ship earns nothing
+  const rail = CFG.RAIL[S.rail], nx = CFG.RAIL[S.rail+1];
+  if(nx && rate > rail.cap*0.9) add(88, `You can dig ${kt(rate)} a month but rail only ships ${kt(rail.cap)}. Upgrade rail.`, canSpend(S, nx.up) && room - nx.up > 3e6 ? "rail" : null, [], `Upgrade (${money(nx.up)})`);
+  // Wet season prep (Oct–Dec)
+  if(!S.pumps && [3,4,5].includes(S.month % 12)) add(86, "Wet season is coming. Floods stop all digging without pumps.", canSpend(S, CFG.PUMP) ? "pumps" : null, [], `Install pumps (${money(CFG.PUMP)})`);
+  // People and gear
+  if(S.cond < 45) add(80, `Fleet condition is ${Math.round(S.cond)}%. Breakdowns and injuries are coming.`, canSpend(S, overhaulCost(S)) ? "overhaul" : (S.maint === "low" ? "setMaint" : null), canSpend(S, overhaulCost(S)) ? [] : ["normal"], canSpend(S, overhaulCost(S)) ? `Overhaul (${money(overhaulCost(S))})` : "Maintenance to Normal");
+  if(S.morale < 45){
+    if(S.roster === "ot") add(78, "Overtime is burning the crews out. Go back to 7 on 7 off.", "setRoster", ["77"], "Switch roster");
+    else add(76, `Morale is ${Math.round(S.morale)}. Low morale gets people hurt.`, S.cash >= S.crew*50e3 && !S.bonusPaid ? "bonus" : null, [], `Pay bonus (${money(S.crew*50e3)})`);
+  }
+  // Grow: buy what the bottleneck names, only if it pays
+  if(w.length && (last == null || last >= 0) && room > 0){
+    const limits = plans.map(x => x.limit);
+    // Candidates for the bottleneck; take the one with the best monthly return per dollar
+    const cands = limits.includes("Hauling") ? ["etruck","truck"] : limits.includes("Crews") ? ["crew"] : limits.includes("Digging") ? ["ultra","shovel","exc"] : [];
+    let want = null, best = -1;
+    for(const k of cands){
+      if(k !== "crew" && !unlocked(S,k)) continue;
+      const c = k === "crew" ? CFG.CREW.hire : CFG.EQ[k].price, gn = gainFrom(S, k), run = k === "crew" ? CFG.CREW.wage : CFG.EQ[k].op;
+      const val = (gn*margin + gn*w[0].strip*CFG.FILL_PRICE - run) / c;
+      if(S.cash + room - c > 3e6 && val > best){ best = val; want = k; }
+    }
+    if(!want && cands.length) want = cands[cands.length-1];
+    if(limits.includes("Hauling") && !S.ipcc && (S.level || 1) >= CFG.IPCC.level && canSpend(S, CFG.IPCC.price) && room - CFG.IPCC.price > 10e6) add(68, "Haul trucks can't keep up. An in-pit crusher-conveyor lifts hauling 60% across every pit.", "ipcc", [], `Build IPCC (${money(CFG.IPCC.price)})`);
+    if(want){
+      const gain = gainFrom(S, want), cost = want === "crew" ? CFG.CREW.hire : CFG.EQ[want].price;
+      const run = want === "crew" ? CFG.CREW.wage : CFG.EQ[want].op, pays = gain*margin + gain*w[0].strip*CFG.FILL_PRICE - run;
+      const label = want === "crew" ? "Hire a crew" : `Buy ${CFG.EQ[want].name.toLowerCase()}`;
+      const gearOk = (S.debt + Math.max(0, cost - S.cash)) / lim < 0.7;          // don't load the facility past 70%
+      if(gain > 0 && pays*30 > cost && gearOk) add(S.cash + room - cost > 5e6 ? 70 : 30, `Pits are ${limits[0].toLowerCase()}-limited. ${label.replace("Buy","A")} adds about ${kt(gain)} of coal a month, worth ~${money(pays)}/mo after running costs.`, S.cash + room - cost > 3e6 ? "buy" : null, [want], `${label} (${money(cost)})`);
+    } else if(limits.every(l => l === "Pit size")) {
+      const empty = S.pits.find(p => live(p) && digPower(p) === 0), u = bestUnopened(S);
+      const cost = CFG.EQ.exc.price, ok = (S.debt + Math.max(0, cost - S.cash)) / lim < 0.7 && S.cash + room - cost > 3e6;
+      if(empty) add(65, `${empty.name} is open but has no digger. An excavator there starts a second pit.`, ok ? "buy" : null, ["exc"], `Buy excavator (${money(cost)})`);
+      else add(65, "Your pit is as big as it gets. Open a second pit to grow.", u ? (canSpend(S, openCost(S)) && room - openCost(S) > 5e6 ? "openBest" : null) : (canSpend(S, CFG.EXPLORE) ? "explore" : null), [], u ? `Open ${u.name} (${money(openCost(S))})` : `Explore (${money(CFG.EXPLORE)})`);
+    }
+  }
+  // Future coal
+  if(w.length && months < 14 && S.pits.filter(p => !p.open && p.reserve > 0).length === 0) add(72, `Only ~${Math.round(months)} months of coal left. Explore for the next pit now.`, canSpend(S, CFG.EXPLORE) ? "explore" : null, [], `Explore (${money(CFG.EXPLORE)})`);
+  if(w.length && months < 5 && bestUnopened(S) && !S.pits.some(p => live(p) && digPower(p) === 0)) add(74, `${w[0].name} is nearly done. Open ${bestUnopened(S).name} so there's no gap.`, canSpend(S, openCost(S)) ? "openBest" : null, [], `Open (${money(openCost(S))})`);
+  // Money makers
+  if(!S.contract){
+    const o = S.offers.find(o => o.type === bestType && o.price >= realised(S,o.type)*1.02 && o.tonnes/o.months <= rate*0.8 && months > o.months);
+    if(o) add(60, `${o.buyer} is paying $${o.price}/t, above spot, and you can easily fill it. Sign it.`, "accept", [o.id], "Sign contract");
+  }
+  if(!S.wash && S.cash > CFG.WASH*0.6 && room > 15e6 && last != null && last > 0) add(55, "Build the wash plant: +10% on every tonne, full price for met coal.", "wash", [], `Build (${money(CFG.WASH)})`);
+  if(S.rep < 50){ const p = S.pits.find(p => p.reserve <= 0 && !p.rehabbed && S.cash > p.liab + 5e6); if(p) add(50, `Rehab ${p.name}: it lifts your reputation and clears a liability.`, "rehab", [S.pits.indexOf(p)], `Rehab (${money(p.liab)})`); }
+  if(S.debt > 0 && S.cash > 12e6) add(45, "You've got spare cash. Pay down the facility and save the interest.", "repay", [], `Repay ${money(Math.min(5e6, S.debt))}`);
+  if(S.sell === "hold" && S.cash >= 8e6) add(20, "You're stockpiling. That's fine while prices are low, but remember to sell.", "setSell", ["now"], "Sell monthly");
+  if(!out.length) add(0, "Site's running well. Run the month and keep an eye on the board target.");
+  return out.sort((a,b) => b.pri - a.pri);
+}
+
+/* ---------- Player actions (return false if not allowed) ---------- */
+// Put any idle gear to work: diggers go to the target pit (or the working pit with least
+// digging, or any live pit); an idle dragline goes to the live pit without one
+// Keep at least one digger, one truck and one crew so the site can't be sold out from under you
+const minKeep = (S,k) => k === "crew" ? 1 : k === "exc" ? (S.shovel + S.ultra ? 0 : 1) : k === "truck" ? (S.etruck ? 0 : 1) : 0;
+function assignIdle(S, target){
+  for(const k of CFG.DIGGERS) while(idle(S,k) > 0){
+    // an open pit with no digger gets first call, so buying a digger can start it
+    const p = (target && live(target)) ? target : S.pits.find(p => live(p) && digPower(p) === 0) || working(S).sort((a,b) => digPower(a) - digPower(b))[0];
+    if(!p) break; p[k]++;
+  }
+  while(idle(S,"drag") > 0){
+    const p = (target && live(target) && !target.drag) ? target : working(S).find(p => !p.drag) || S.pits.find(p => live(p) && !p.drag);
+    if(!p) break; p.drag = 1;
+  }
+}
+const A = {
+  buy(S,k){ if(k !== "crew" && !unlocked(S,k)) return false; const cost = k === "crew" ? CFG.CREW.hire : CFG.EQ[k].price; if(!spend(S, cost)) return false;
+    S[k]++; if(k !== "crew") S.cond = Math.min(100, S.cond + 3); if(CFG.DIGGERS.includes(k) || k === "drag") assignIdle(S);
+    log(S, k === "crew" ? "Hired a new crew." : `Bought a new ${CFG.EQ[k].name.toLowerCase()} for ${money(cost)}.`); return true; },
+  sell(S,k){ const min = minKeep(S,k); if(S[k] <= min) return false;
+    if((CFG.DIGGERS.includes(k) || k === "drag") && idle(S,k) <= 0){ const p = S.pits.filter(p => live(p) && p[k] > 0).sort((a,b) => b[k] - a[k])[0]; if(p) p[k]--; }
+    S[k]--;
+    if(k === "crew"){ S.morale = Math.max(0, S.morale - 8); log(S, "Laid off a crew. The rest of the site noticed.", "bad"); }
+    else { const v = CFG.EQ[k].price * CFG.RESALE * (0.5 + S.cond/200); S.cash += v; log(S, `Sold a ${CFG.EQ[k].name.toLowerCase()} for ${money(v)}.`); } return true; },
+  assign(S,i,k,d){ const p = S.pits[i]; if(!live(p)) return false;
+    if(d > 0 && (idle(S,k) <= 0 || (k === "drag" && p.drag))) return false; if(d < 0 && p[k] <= 0) return false; p[k] += d; return true; },
+  explore(S,rng){ if(!spend(S, CFG.EXPLORE)) return false;
+    const met = rng() < 0.35;                                 // met pits: rarer, smaller, deeper
+    const name = CFG.PIT_NAMES[S.nameIdx++ % CFG.PIT_NAMES.length];
+    const L = (S.level || 1) - 1;                             // higher levels: bigger but deeper deposits
+    const reserve = Math.round((met ? 0.8 + rng()*2.2 : 1.2 + rng()*3.8) * (1 + 0.5*L) * 1e6 / 1e4) * 1e4;
+    const strip = Math.round((met ? 6 + rng()*5 : 3 + rng()*5) * (1 + 0.08*L) * 10) / 10;
+    S.pits.push(newPit(name, met ? "met" : "thermal", reserve, strip));
+    log(S, `Drilling found ${name}: ${(reserve/1e6).toFixed(1)}Mt of ${met ? "met" : "thermal"} coal, strip ratio ${strip}.`, "good"); return true; },
+  openPit(S,i){ const cost = openCost(S); if(!spend(S, cost)) return false; const p = S.pits[i]; p.open = true; assignIdle(S, p);
+    log(S, `Opened ${p.name}.` + (digPower(p) ? " Idle gear has moved in." : " Assign a digger to start."), "good"); return true; },
+  rehab(S,i){ const p = S.pits[i]; if(!spend(S, p.liab)) return false; p.rehabbed = true; S.rep = Math.min(100, S.rep + 8);
+    log(S, `Rehabilitated ${p.name} for ${money(p.liab)}. Grass is going back in.`, "good"); return true; },
+  overhaul(S){ const cost = overhaulCost(S); if(S.cond >= 90 || !spend(S, cost)) return false; S.cond = 95; S.morale = Math.min(100, S.morale + 3); log(S, `Major overhaul done for ${money(cost)}. Big Kev finally got a day off.`, "good"); return true; },
+  ipcc(S){ if(S.ipcc || (S.level || 1) < CFG.IPCC.level || !spend(S, CFG.IPCC.price)) return false; S.ipcc = true; log(S, "In-pit crusher-conveyor commissioned. Dirt rides a belt out of the pit: hauling +60%.", "good"); return true; },
+  wash(S){ if(S.wash || !spend(S, CFG.WASH)) return false; S.wash = true; log(S, "Wash plant commissioned. Cleaner coal, better prices.", "good"); return true; },
+  pumps(S){ if(S.pumps || !spend(S, CFG.PUMP)) return false; S.pumps = true; log(S, "Flood pumps installed.", "good"); return true; },
+  rail(S){ const next = CFG.RAIL[S.rail+1]; if(!next || !spend(S, next.up)) return false; S.rail++; log(S, `Rail upgraded: ${next.name}.`, "good"); return true; },
+  bonus(S){ const b = S.crew*50e3; if(S.bonusPaid || S.cash < b) return false; S.cash -= b; S.morale = Math.min(100, S.morale + 10); S.bonusPaid = true; log(S, "Paid the crews a bonus. Smoko's a bit louder today.", "good"); return true; },
+  borrow(S){ if(S.debt + CFG.LOAN_STEP > facilityLimit(S)) return false; S.debt += CFG.LOAN_STEP; S.cash += CFG.LOAN_STEP; log(S, "Drew $5M on the facility."); return true; },
+  repay(S){ const amt = Math.min(CFG.LOAN_STEP, S.debt); if(amt <= 0 || S.cash < amt) return false; S.debt -= amt; S.cash -= amt; log(S, `Repaid ${money(amt)} off the facility.`); return true; },
+  assignAll(S){ const before = CFG.DIGGERS.reduce((a,k) => a + idle(S,k), 0) + idle(S,"drag"); assignIdle(S); log(S, "Put idle gear to work."); return before > 0; },
+  openBest(S){ const p = bestUnopened(S); return p ? A.openPit(S, S.pits.indexOf(p)) : false; },
+  setSell(S,v){ S.sell = v; return true; },
+  setRoster(S,v){ S.roster = v; return true; },
+  setMaint(S,v){ S.maint = v; return true; },
+  accept(S,id){ if(S.contract) return false; const o = S.offers.find(x => x.id === id); if(!o) return false;
+    S.contract = {...o, delivered:0, left:o.months}; S.offers = []; log(S, `Signed with ${o.buyer}: ${kt(o.tonnes)} of ${o.type} coal at $${o.price}/t over ${o.months} months.`, "good"); return true; },
+};
+</script>
+
+<!-- =================================================================
+     PAGE — rendering, the mine scene and wiring.
+     ================================================================= -->
+<script>
+const SAVE_KEY = "pitboss-v5";
+const $ = id => document.getElementById(id);
+let S, tab = "mine";
+const reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+/* ---------- Save / load (this browser only) ---------- */
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch{} }
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s && s.v === 5){ S = s; return true; }
+    // Upgrade a v4 game in place: add the new fields; a game that just hit its goal levels up
+    const o = JSON.parse(localStorage.getItem("pitboss-v4"));
+    if(o && o.v === 4){
+      Object.assign(o, {v:5, ultra:0, etruck:0, ipcc:false, level:1, deadline:CFG.MONTHS, payouts:0, myDivs:0, levelUp:null});
+      for(const p of o.pits){ p.ultra = p.ultra || 0; p.start = p.start || p.reserve; }
+      S = o;
+      if(S.over && S.over.win){ S.over = null; levelUp(S); }
+      else if(S.goalHit){ levelUp(S); }
+      return true;
+    }
+  }catch{}
+  return false;
+}
+const act = (fn, ...args) => { if(fn(S, ...args)){ save(); render(); } };
+
+/* ---------- DOM helpers ---------- */
+function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
+function btn(label, onclick, disabled=false, hot=false){ const b = el("button", "btn" + (hot ? " hot" : ""), label); b.onclick = onclick; b.disabled = disabled; return b; }
+function icon(id){ const s = document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("class","ic"); s.setAttribute("aria-hidden","true");
+  const u = document.createElementNS("http://www.w3.org/2000/svg","use"); u.setAttribute("href","#"+id); s.append(u); return s; }
+
+/* ---------- Modal ----------
+   Builds a dialog from parts: icon + title, text, quote, letter,
+   extra content, choice buttons. */
+function showModal({title, iconId, text, quote, quoteBy, letter, extra, choices}){
+  const body = $("mBody"); body.innerHTML = "";
+  body.style.display = "flex"; body.style.flexDirection = "column"; body.style.gap = "12px";
+  const head = el("div", "art"); if(iconId) head.append(icon(iconId)); const h = el("h2", null, title); h.id = "mTitle"; head.append(h); body.append(head);
+  if(text) body.append(el("p", null, text));
+  if(quote){ const q = el("div", "quote", "“" + quote + "”"); q.append(el("div", "who", quoteBy)); body.append(q); }
+  if(letter){ const l = el("div", "letter"); for(const line of letter) l.append(el("p", null, line)); body.append(l); }
+  if(extra) body.append(extra);
+  const box = el("div", "choices");
+  for(const c of choices){ const b = el("button", "btn" + (c.hot ? " hot" : ""), c.label); if(c.hint) b.append(el("small", null, c.hint)); b.onclick = c.go; box.append(b); }
+  body.append(box);
+  $("modal").hidden = false; box.querySelector("button")?.focus();
+}
+const hideModal = () => { $("modal").hidden = true; };
+
+/* ---------- Turn flow ----------
+   event card → month → shift report → board letter → board meeting */
+function runMonth(){
+  if(S.over) return;
+  if(S.meeting){ showMeeting(); return; }
+  if(!S.pending) S.pending = rollEvent(S, Math.random);
+  if(S.pending){ showEvent(); return; }
+  finishMonth();
+}
+function showEvent(){
+  const ev = EVENTS.find(e => e.id === S.pending);
+  showModal({title:ev.title, iconId:ev.icon, text:ev.text, choices:ev.opts.map((o,i) => ({label:o.label, hint:o.hint, go:() => {
+    applyChoice(S, ev.id, i, Math.random); S.pending = null; hideModal(); finishMonth();
+  }}))});
+  save();
+}
+function finishMonth(){
+  resolveMonth(S, Math.random);
+  save(); render(); burst();
+  if(!S.quick || S.last.incident || S.levelUp) showShift(nextModal); else nextModal();
+}
+// After the shift report: board letter → level up → game over → board meeting
+function nextModal(){
+  if(S.review) return showReview();
+  if(S.levelUp) return showLevel();
+  if(S.over) return showOver();
+  if(S.meeting) return showMeeting();
+  hideModal();
+}
+// Level complete: investor payout, your cut, the next level's goal and unlocks
+function showLevel(){
+  const L = S.levelUp; S.levelUp = null; save();
+  const box = el("div"); box.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:12px";
+  const stat = (k, v, cls) => { const d = el("div"); d.append(el("div", "muted", k), el("div", "big " + (cls || ""), v)); return d; };
+  box.append(stat("Paid to investors", money(L.payout), "pos"), stat("Your dividend", money(L.mine), "pos"),
+             stat("Next goal", money(L.goal)), stat("Deadline", dateStr(L.deadline)));
+  const wrap = el("div"); wrap.style.cssText = "display:flex;flex-direction:column;gap:12px"; wrap.append(box);
+  if(L.unlocks.length) wrap.append(el("p", null, "Unlocked: " + L.unlocks.join(", ") + "."));
+  wrap.append(el("p", "muted", "Deeper pits, a tougher board and thinner margins from here."));
+  showModal({title:`Level ${L.done} complete`, iconId:"i-board", quote:`The owners have been paid. Now go bigger: level ${L.level}, ${L.name}.`, quoteBy:CFG.CHAIR + ", Chair", extra:wrap,
+    choices:[{label:`Start level ${L.level}: ${L.name}`, hot:true, go:() => { render(); nextModal(); }}]});
+}
+function showShift(next){
+  const L = S.last, grid = el("div"); grid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:10px";
+  const stat = (k, v, cls) => { const d = el("div"); d.append(el("div", "muted", k), el("div", "big " + (cls || ""), v)); return d; };
+  const pf = stat("Profit", money(0), L.profit >= 0 ? "pos" : "neg");
+  grid.append(stat("Dirt moved", kt(L.dirt || 0)), stat("Coal mined", kt(L.coal)), pf, stat("Cash", money(S.cash), S.cash < 0 ? "neg" : ""));
+  countUp(pf.querySelector(".big"), L.profit);
+  const wrap = el("div"); wrap.style.cssText = "display:flex;flex-direction:column;gap:10px";
+  wrap.append(grid, el("p", "muted", `PBR $${S.sp.toFixed(2)} (${L.spChg >= 0 ? "+" : ""}${((L.spChg||0)*100).toFixed(1)}%) · Board target: ${kt(S.board.qCoal)} of ${kt(S.board.target)} · ${S.lti} days without an LTI`));
+  const tip = advice(S)[0];
+  if(tip && tip.pri > 0){ const k = el("div", "quote", tip.text); k.append(el("div", "who", "Kylie, site admin")); wrap.append(k); }
+  showModal({title:"Shift report · " + dateStr(S.month - 1), iconId:"i-crew", quote:L.line, quoteBy:"Dazza, shift supervisor", extra:wrap,
+    choices:[{label:"Back to work", hot:true, go:next}]});
+}
+function showReview(){
+  const r = S.review; S.review = null; save();
+  showModal({title:"Letter from the board", iconId:"i-board", letter:["Dear Site Manager,", ...r.lines, "— " + CFG.CHAIR + ", Chair"],
+    text:`Board confidence: ${Math.round(r.conf)}/100 (${r.delta >= 0 ? "+" : ""}${Math.round(r.delta)})`,
+    choices:[{label:S.over ? "Clear your desk" : "Noted", hot:true, go:nextModal}]});
+}
+function showMeeting(){
+  const p = PROPOSALS.find(x => x.id === S.meeting); if(!p){ S.meeting = null; hideModal(); return; }
+  showModal({title:"Board meeting: " + p.title, iconId:"i-board", quote:p.text(S), quoteBy:CFG.CHAIR + ", Chair",
+    choices:p.opts.map((o,i) => ({label:o.label, hint:o.hint, go:() => { applyProposal(S, p.id, i, Math.random); save(); render(); hideModal(); }}))});
+}
+function showOver(){
+  const choices = [{label:"Play again", hot:true, go:() => { hideModal(); pickDifficulty(); }}];
+  showModal({title:S.over.title, iconId:S.over.win ? "i-board" : "i-clip", text:S.over.text, choices});
+}
+function pickDifficulty(){
+  showModal({title:"New game", iconId:"i-exc", text:"Pick a difficulty. Harder means less cash, a bigger target, thinner margins and a tougher board.",
+    choices:Object.entries(CFG.DIFF).map(([k,d]) => ({label:d.label, hint:`Start with ${money(d.cash)}, reach ${money(d.goal)} in 10 years`, go:() => { S = makeState(k); save(); hideModal(); setTab("mine"); render(); }}))});
+}
+function countUp(node, target){
+  if(reduceMotion){ node.textContent = money(target); return; }
+  const t0 = performance.now(), dur = 700;
+  const step = t => { const k = Math.min(1, (t - t0)/dur); node.textContent = money(target * (1 - Math.pow(1-k, 3))); if(k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+/* ---------- Tabs ---------- */
+function setTab(t){
+  tab = t;
+  document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
+  document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== t);
+  window.scrollTo({top:0}); sizeScene();
+}
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+
+/* ---------- Rendering ---------- */
+function seg(id, key, options){
+  const box = $(id); box.innerHTML = "";
+  for(const [val,label] of options){ const b = el("button", null, label); b.setAttribute("aria-pressed", String(S[key] === val)); b.onclick = () => { S[key] = val; save(); render(); }; box.append(b); }
+}
+function fillTable(id, rows){ const t = $(id); t.innerHTML = ""; for(const [a,b,cls] of rows){ const tr = el("tr"); tr.append(el("td", null, a), el("td", cls || null, b)); t.append(tr); } }
+// One "Excavators here − n +" style control for a pit
+function assignRow(i, p, k, label){
+  const a = el("div", "row"); a.append(el("span", null, label));
+  const ctl = el("div", "assign");
+  const m = btn("−", () => act(A.assign, i, k, -1), p[k] <= 0); m.classList.add("sm"); m.setAttribute("aria-label", `Take a ${label.toLowerCase()} off ${p.name}`);
+  const pl = btn("+", () => act(A.assign, i, k, 1), idle(S,k) <= 0 || (k === "drag" && p.drag > 0)); pl.classList.add("sm"); pl.setAttribute("aria-label", `Assign ${label.toLowerCase()} to ${p.name}`);
+  ctl.append(m, el("b", null, p[k]), pl); a.append(ctl); return a;
+}
+
+function render(){
+  const nw = netWorth(S), b = S.board;
+  // Status bar
+  $("stDate").textContent = dateStr(S.month);
+  const hr = headroom(S); $("stCash").textContent = money(S.cash); $("stRoom").textContent = (hr < 0 ? "over " : "room ") + money(Math.abs(hr)); $("stRoom").style.color = hr < 0 ? "var(--bad)" : "";
+  $("stBoard").textContent = Math.round(b.conf) + (b.conf < 30 ? " !" : ""); $("stBoard").style.color = b.conf < 30 ? "var(--bad)" : "";
+  $("stWorth").textContent = money(nw);
+
+  // Share ticker: price, move since last month, market cap
+  const prev = S.spHist.length > 1 ? S.spHist[S.spHist.length-2] : S.sp, chg = S.sp/prev - 1;
+  $("tkLvl").textContent = "LVL " + S.level;
+  $("tkPrice").textContent = "$" + S.sp.toFixed(2);
+  $("tkChg").textContent = (chg >= 0 ? "▲ " : "▼ ") + Math.abs(chg*100).toFixed(1) + "%"; $("tkChg").className = chg >= 0 ? "up" : "down";
+  $("tkCap").textContent = "Mkt cap " + money(mktCap(S));
+  $("spNow").textContent = "$" + S.sp.toFixed(2);
+  const yr = S.spHist.length > 12 ? S.spHist[S.spHist.length-13] : S.spHist[0];
+  fillTable("spTable", [["Market cap", money(mktCap(S))], ["Shares on issue", (S.shares/1e6) + "M"],
+    ["12-month change", (S.sp/yr >= 1 ? "+" : "") + ((S.sp/yr - 1)*100).toFixed(0) + "%", S.sp >= yr ? "pos" : "neg"],
+    ["Since you took over", (S.sp >= S.sp0 ? "+" : "") + ((S.sp/S.sp0 - 1)*100).toFixed(0) + "%", S.sp >= S.sp0 ? "pos" : "neg"],
+    ["Your stake (" + (S.myShares/1e6) + "M shares)", money(stakeValue(S))]]);
+  drawShareChart();
+
+  // Kylie's to-do list: top 4 tips, each with a one-tap button when there's an action
+  const adv = advice(S), box = $("advice"); box.innerHTML = "";
+  for(const t of adv.slice(0, 4)){
+    const d = el("div", "tip" + (t.pri >= 85 ? " urgent" : "")); d.append(el("p", null, t.text));
+    if(t.fn){ const b = btn(t.label, () => act(A[t.fn], ...(t.fn === "explore" ? [Math.random] : t.args)), false, t.pri >= 70); d.append(b); } else d.append(el("span"));
+    box.append(d);
+  }
+
+  // Signs
+  $("ltiDays").textContent = S.lti;
+  $("qProg").textContent = `${kt(b.qCoal)} / ${kt(b.target)}`;
+  $("qBar").style.width = clamp(b.target ? b.qCoal/b.target*100 : 100, 0, 100) + "%";
+  $("qBar").style.background = b.target && b.qCoal >= b.target ? "var(--good)" : "";
+  const qm = 3 - (S.month % 3);
+  $("qConf").textContent = `Confidence ${Math.round(b.conf)} · review in ${qm} mo` + (b.stretch ? " · stretch target" : "");
+
+  // Goal
+  $("goalText").textContent = `Level ${S.level} · ${CFG.LEVELS[Math.min(S.level-1, CFG.LEVELS.length-1)]}: reach ${money(S.goal)}`;
+  $("monthsLeft").textContent = `${S.deadline - S.month} mo left`;
+  $("goalBar").style.width = clamp(nw/S.goal*100, 0, 100) + "%";
+
+  // Pits with gear assignment
+  const idleList = ["exc","shovel","ultra","drag"].filter(k => idle(S,k) > 0).map(k => `${idle(S,k)} ${CFG.EQ[k].name.toLowerCase()}`);
+  $("idleNote").textContent = idleList.length ? `Idle: ${idleList.join(", ")}. Assign below.` : "All gear working. Trucks and crews are shared between working pits.";
+  $("idleNote").style.color = idleList.length ? "var(--hivis)" : "";
+  const plans = plan(S), pits = $("pits"); pits.innerHTML = "";
+  S.pits.forEach((p,i) => {
+    const x = plans.find(r => r.pit === p);
+    const d = el("div", "pit" + (x ? " working" : ""));
+    const head = el("div", "row"); const name = el("b", null, p.name + " "); name.append(el("span", "tag " + p.type, p.type)); head.append(name);
+    const st = p.rehabbed ? "Rehabilitated" : p.reserve <= 0 ? "Mined out" : !p.open ? "Not opened" : x ? `Working · ${x.limit} limited` : "Open, no digger";
+    head.append(el("span", "muted", st)); d.append(head);
+    if(!p.rehabbed && p.reserve > 0){
+      const info = el("div", "row muted");
+      info.append(el("span", null, `Reserve ${(p.reserve/1e6).toFixed(2)}Mt`), el("span", null, `Bench ${depthStage(p) + 1}/5 · strip ${stripOf(p).toFixed(1)}`),
+        el("span", null, x ? `~${Math.ceil(p.reserve/x.coal)} mo at ${kt(x.coal)}/mo` : "—"));
+      d.append(info);
+    }
+    if(live(p)){
+      d.append(assignRow(i, p, "exc", "Excavators"));
+      if(S.shovel) d.append(assignRow(i, p, "shovel", "Face shovels"));
+      if(S.ultra) d.append(assignRow(i, p, "ultra", "Ultra excavators"));
+      if(S.drag) d.append(assignRow(i, p, "drag", "Dragline"));
+    }
+    if(!p.open && p.reserve > 0) d.append(btn(`Open pit (${money(openCost(S))})`, () => act(A.openPit, i), !canSpend(S, openCost(S))));
+    if(p.reserve <= 0 && !p.rehabbed){ d.append(el("div", "muted", `Rehab owing ${money(p.liab)}`)); d.append(btn(`Rehabilitate (${money(p.liab)})`, () => act(A.rehab, i), !canSpend(S, p.liab))); }
+    pits.append(d);
+  });
+  $("exploreBtn").textContent = `Explore (${money(CFG.EXPLORE)})`; $("exploreBtn").disabled = !canSpend(S, CFG.EXPLORE);
+
+  // Fleet with icons
+  const fleet = $("fleet"); fleet.innerHTML = "";
+  for(const k of ["exc","shovel","ultra","drag","truck","etruck","dozer","crew"]){
+    const spec = k === "crew" ? CFG.CREW : CFG.EQ[k], cost = k === "crew" ? spec.hire : spec.price;
+    const d = el("div", "unit"); d.append(icon(spec.icon), el("div", "name", spec.name + "s"));
+    if(k !== "crew" && !unlocked(S,k)){                       // locked tier: greyed with its unlock level
+      d.style.opacity = ".45"; const c = el("div", "count"); c.append(el("span", "muted", "LVL " + spec.level)); d.append(c);
+      d.append(el("div", "muted", `${spec.note} · unlocks at level ${spec.level}`)); fleet.append(d); continue;
+    }
+    const cnt = el("div", "count");
+    const min = minKeep(S, k);
+    const minus = btn("−", () => act(A.sell, k), S[k] <= min); minus.classList.add("sm"); minus.setAttribute("aria-label", "Sell or remove one " + spec.name);
+    const plus = btn("+", () => act(A.buy, k), !canSpend(S, cost)); plus.classList.add("sm"); plus.setAttribute("aria-label", "Add one " + spec.name);
+    cnt.append(minus, el("span", null, S[k]), plus); d.append(cnt);
+    d.append(el("div", "muted", `${spec.note} · ${k === "crew" ? "wage " + money(spec.wage) : "runs " + money(spec.op)}/mo · ${k === "crew" ? "hire" : "buy"} ${money(cost)}`));
+    fleet.append(d);
+  }
+  if(S.eng){ const d = el("div", "unit"); d.append(icon("i-eng"), el("div", "name", "Engineers")); const c = el("div", "count"); c.append(el("span", null, S.eng)); d.append(c, el("div", "muted", "+4% efficiency each · $60k/mo")); fleet.append(d); }
+
+  // Crew
+  const cl = $("crewList"); cl.innerHTML = "";
+  for(const c of CFG.CREW_NAMES){
+    const hurt = S.hurt[c.name], d = el("div", "mate" + (hurt ? " hurt" : ""));
+    d.append(icon("i-crew")); const w = el("div", "who"); w.append(el("b", null, c.name), el("span", null, hurt ? `Injured, back in ${hurt} mo` : c.role)); d.append(w); cl.append(d);
+  }
+
+  // Site settings
+  seg("segRoster", "roster", Object.entries(CFG.ROSTERS).map(([k,r]) => [k, r.label]));
+  $("rosterNote").textContent = CFG.ROSTERS[S.roster].note;
+  $("morale").textContent = Math.round(S.morale);
+  $("moraleBar").style.width = S.morale + "%"; $("moraleBar").style.background = S.morale < 40 ? "var(--bad)" : "";
+  const bonus = S.crew*50e3;
+  $("bonusBtn").textContent = S.bonusPaid ? "Bonus paid" : `Pay bonus (${money(bonus)})`; $("bonusBtn").disabled = S.bonusPaid || S.cash < bonus;
+  seg("segMaint", "maint", Object.entries(CFG.MAINT).map(([k,m]) => [k, m.label]));
+  $("cond").textContent = Math.round(S.cond) + "%";
+  $("condBar").style.width = S.cond + "%"; $("condBar").style.background = S.cond < 40 ? "var(--bad)" : "";
+  const oc = overhaulCost(S);
+  $("overhaulBtn").textContent = S.cond >= 90 ? "No overhaul needed" : `Overhaul (${money(oc)})`; $("overhaulBtn").disabled = S.cond >= 90 || !canSpend(S, oc);
+  $("washBtn").textContent = S.wash ? "Running" : `Build (${money(CFG.WASH)})`; $("washBtn").disabled = S.wash || !canSpend(S, CFG.WASH);
+  $("ipccBtn").textContent = S.ipcc ? "Running" : S.level < CFG.IPCC.level ? `Unlocks at level ${CFG.IPCC.level}` : `Build (${money(CFG.IPCC.price)})`;
+  $("ipccBtn").disabled = S.ipcc || S.level < CFG.IPCC.level || !canSpend(S, CFG.IPCC.price);
+  $("pumpBtn").textContent = S.pumps ? "Installed" : `Install (${money(CFG.PUMP)})`; $("pumpBtn").disabled = S.pumps || !canSpend(S, CFG.PUMP);
+  seg("segQuick", "quick", [[false,"Show"],[true,"Skip"]]);
+
+  // Sales
+  $("priceNow").textContent = `Thermal $${S.price.thermal.toFixed(0)} · Met $${S.price.met.toFixed(0)}`;
+  drawChart();
+  seg("segSell", "sell", [["now","Sell monthly"],["hold","Stockpile"]]);
+  $("stock").textContent = `${kt(S.stock.thermal)} thermal · ${kt(S.stock.met)} met`;
+  const r = CFG.RAIL[S.rail], nx = CFG.RAIL[S.rail+1];
+  $("railName").textContent = r.name; $("railCap").textContent = `${kt(r.cap)}/mo` + (r.fee ? ` · ${money(r.fee)}/mo` : "");
+  $("railBtn").textContent = nx ? `Upgrade (${money(nx.up)})` : "Maxed out"; $("railBtn").disabled = !nx || !canSpend(S, nx.up);
+  const cBox = $("contract"); cBox.innerHTML = "";
+  if(S.contract){
+    const c = S.contract, d = el("div", "offer");
+    const h = el("div", "row"); const t = el("b", null, c.buyer + " "); t.append(el("span", "tag " + c.type, c.type)); h.append(t, el("span", "muted", `${c.left} mo left`)); d.append(h);
+    d.append(el("div", "muted", `${kt(c.delivered)} of ${kt(c.tonnes)} delivered at $${c.price}/t. Penalty $${c.penalty}/t short.`));
+    const bb = el("div", "bar"); const i = el("i"); i.style.width = (c.delivered/c.tonnes*100) + "%"; bb.append(i); d.append(bb); cBox.append(d);
+  } else cBox.append(el("p", "muted", "No active contract. Offers refresh every quarter."));
+  const oBox = $("offers"); oBox.innerHTML = "";
+  if(!S.contract) for(const o of S.offers){
+    const d = el("div", "offer");
+    const h = el("div", "row"); const t = el("b", null, o.buyer + " "); t.append(el("span", "tag " + o.type, o.type)); h.append(t, el("span", "num", `$${o.price}/t`)); d.append(h);
+    d.append(el("div", "muted", `${kt(o.tonnes)} over ${o.months} months (${kt(o.tonnes/o.months)}/mo). Spot is $${realised(S, o.type).toFixed(0)}/t for you. Penalty $${o.penalty}/t short.`));
+    d.append(btn("Sign contract", () => act(A.accept, o.id))); oBox.append(d);
+  }
+
+  // Bank
+  $("debt").textContent = money(S.debt);
+  const fl = facilityLimit(S);
+  $("loanNote").textContent = `of ${money(fl)} limit · ${money(fl - S.debt)} headroom · 0.7%/month` + (b.conf >= 75 ? " · board-backed" : b.conf < 30 ? " · limit cut: board confidence low" : "");
+  $("loanNote").style.color = S.debt > fl ? "var(--bad)" : "";
+  $("borrowBtn").disabled = S.debt + CFG.LOAN_STEP > fl; $("repayBtn").disabled = S.debt <= 0 || S.cash < Math.min(CFG.LOAN_STEP, S.debt);
+  const stockV = S.stock.thermal*netPerT(S,"thermal") + S.stock.met*netPerT(S,"met");
+  fillTable("worthTable", [["Cash", money(S.cash)], ["Fleet (resale)", money(fleetValue(S))], ["Stockpile", money(stockV)],
+    ...(S.wash ? [["Wash plant", money(CFG.WASH*0.4)]] : []), ["Facility drawn", "-" + money(S.debt), "neg"], ["Rehab liability", "-" + money(liability(S)), "neg"], ["Net worth", money(nw), nw >= 0 ? "pos" : "neg"]]);
+  $("rep").textContent = Math.round(S.rep);
+  $("repBar").style.width = S.rep + "%"; $("repBar").style.background = S.rep < 30 ? "var(--bad)" : "";
+
+  // Log tab
+  fillTable("report", S.report || [["Run your first month to see the numbers.", ""]]);
+  const ach = $("achList"); ach.innerHTML = "";
+  for(const a of ACH){ const got = S.ach[a.id] != null; const p = el("p", got ? "star" : "", (got ? "✓ " : "○ ") + a.text); if(!got) p.style.color = "var(--muted)"; ach.append(p); }
+  $("achCount").textContent = `${Object.keys(S.ach).length}/${ACH.length}`;
+  const lg = $("log"); lg.innerHTML = ""; for(const e of S.log) lg.append(el("p", e.k, e.t));
+
+  // Scene caption
+  const w = working(S), mp = mainPit(S);
+  $("sceneCap").textContent = mp ? `LVL ${S.level} · ${mp.name}` + (w.length > 1 ? ` +${w.length - 1}` : "") + ` · ${kt(S.last.dirt || 0)} moved · ${S.last.weather === "clear" ? "fine" : S.last.weather}` : "No pits working";
+  $("runBtn").disabled = !!S.over;
+  $("runSub").textContent = dateStr(S.month);
+}
+
+// Price chart: last 36 months of both coal types on one scale
+function drawChart(){
+  const svg = $("chart"), H = S.hist, W = 320, Ht = 120, padL = 30, padB = 14, padT = 6;
+  const max = Math.max(...H.map(h => h.met), 300);
+  const x = i => padL + (H.length > 1 ? i/(H.length-1) : 0)*(W - padL - 6);
+  const y = v => padT + (1 - v/max)*(Ht - padT - padB);
+  const path = key => H.map((h,i) => (i ? "L" : "M") + x(i).toFixed(1) + "," + y(h[key]).toFixed(1)).join(" ");
+  let g = "";
+  for(const v of [0,100,200,300,400,500].filter(v => v <= max)){
+    g += `<line x1="${padL}" x2="${W-6}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/>`;
+    g += `<text x="${padL-4}" y="${y(v)+3}" font-size="9" text-anchor="end" fill="var(--muted)">$${v}</text>`;
+  }
+  g += `<path d="${path("thermal")}" fill="none" stroke="var(--thermal)" stroke-width="2"/><path d="${path("met")}" fill="none" stroke="var(--met)" stroke-width="2"/>`;
+  const l = H.length - 1;
+  g += `<circle cx="${x(l)}" cy="${y(H[l].thermal)}" r="3" fill="var(--thermal)"/><circle cx="${x(l)}" cy="${y(H[l].met)}" r="3" fill="var(--met)"/>`;
+  g += `<text x="${padL}" y="${Ht-2}" font-size="9" fill="var(--muted)">${H.length} months</text>`;
+  svg.innerHTML = g;
+}
+
+// Share price chart: last 36 months as a line with a soft area fill and endpoint
+function drawShareChart(){
+  const svg = $("spChart"), H = S.spHist, W = 320, Ht = 110, padL = 36, padB = 14, padT = 6;
+  const max = Math.max(...H)*1.1, min = 0;
+  const x = i => padL + (H.length > 1 ? i/(H.length-1) : 0)*(W - padL - 6);
+  const y = v => padT + (1 - (v-min)/(max-min))*(Ht - padT - padB);
+  const pts = H.map((v,i) => x(i).toFixed(1) + "," + y(v).toFixed(1));
+  const up = H[H.length-1] >= H[0], col = up ? "var(--good)" : "var(--bad)";
+  let g = "";
+  for(const f of [0, 0.5, 1]){ const v = max*f; g += `<line x1="${padL}" x2="${W-6}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${padL-4}" y="${y(v)+3}" font-size="9" text-anchor="end" fill="var(--muted)">$${v.toFixed(2)}</text>`; }
+  g += `<path d="M${pts[0]} L${pts.join(" L")} L${x(H.length-1)},${y(0)} L${x(0)},${y(0)} Z" fill="${col}" opacity=".12"/>`;
+  g += `<path d="M${pts.join(" L")}" fill="none" stroke="${col}" stroke-width="2"/>`;
+  g += `<circle cx="${x(H.length-1)}" cy="${y(H[H.length-1])}" r="3.5" fill="${col}"/>`;
+  g += `<text x="${padL}" y="${Ht-2}" font-size="9" fill="var(--muted)">${H.length} months</text>`;
+  svg.innerHTML = g;
+}
+
+/* ============================================================
+   MINE SCENE (2030) — live view of the main pit from the ROC.
+   Layers, back to front:
+     sky (day/night cycle, dusk glow, stars, sun/moon, storm grey)
+     → two parallax mountain ranges → drifting clouds
+     → ground strata → the pit: lit highwall with the coal seam,
+       shaded benches, floor → haul road with marker lights
+     → ROM stockpile, conveyor, rail loadout and train
+     → gear: dragline, diggers, dozer, autonomous trucks
+     → survey drone with scan beam → dust, rain, flood, lightning
+     → night overlay, then light sources (headlights, beacons)
+     → HUD tags and corner brackets.
+   v5 additions: benches multiply as the main pit deepens, the pit
+   widens with level, a distant second pit when more than one is
+   working, trucks pause and tip at the stockpile, a blast plume
+   after each month, lighting towers and a ute at night, electric
+   AHS trucks (white), ultra excavators (bigger), and the IPCC belt.
+   Single dark theme, so colours live here rather than in tokens.
+   ============================================================ */
+const cv = $("scene"), ctx = cv.getContext("2d");
+let W = 0, H = 0, ranges = [], stars = [], clouds = [], drops = [], puffs = [], flash = 0, blastT = -1e9;
+
+/* ---------- Colour helpers ---------- */
+const hex = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+const mix = (a, b, k) => { const A = hex(a), B = hex(b); return "#" + A.map((v,i) => Math.round(v + (B[i]-v)*k).toString(16).padStart(2,"0")).join(""); };
+const rgba = (h, a) => { const [r,g,b] = hex(h); return `rgba(${r},${g},${b},${a})`; };
+const PAL = {
+  nightTop:"#050913", dayTop:"#4f9ad6", nightHor:"#18223a", dayHor:"#f2dcb5", dusk:"#ff8a4c", storm:"#56606c",
+  range1:"#6f7f93", range2:"#8c8f8a", soil:"#7a4a2e", ob:"#b88b5c", ob2:"#9a7149", obDark:"#5e432b", coal:"#0d0f12",
+  gear:"#ffc21a", gearDark:"#b98400", ink:"#141a22", cyan:"#5fd4ff", orange:"#ff7a1a", water:"#3a7fc2",
+};
+
+/* ---------- Setup: size canvas, build random terrain once ---------- */
+function sizeScene(){
+  const r = cv.getBoundingClientRect(); if(!r.width) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = r.width; H = r.height || 270; cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+  // Ranges: sums of sines give soft, natural ridgelines
+  ranges = [0,1].map(l => { const ph = [Math.random()*6, Math.random()*6, Math.random()*6], pts = [];
+    for(let x = -10; x <= W + 10; x += 8) pts.push([x, (l ? 0.30 : 0.24)*H - (l ? 14 : 24) - Math.sin(x/90 + ph[0])*(l ? 8 : 14) - Math.sin(x/37 + ph[1])*(l ? 4 : 6) - Math.sin(x/17 + ph[2])*2]);
+    return pts; });
+  stars = Array.from({length:80}, () => ({x:Math.random()*W, y:Math.random()*H*0.3, r:Math.random()*1.1 + .2, tw:Math.random()*6}));
+  clouds = Array.from({length:6}, () => ({x:Math.random()*W, y:8 + Math.random()*H*0.15, s:.6 + Math.random()*.9, v:.04 + Math.random()*.08}));
+  drops = Array.from({length:90}, () => ({x:Math.random()*W, y:Math.random()*H, v:5 + Math.random()*4}));
+  drawScene(performance.now());
+}
+
+/* ---------- Pit geometry from the canvas size ---------- */
+function geom(){
+  const mp = S && mainPit(S), stage = mp ? depthStage(mp) : 0, lvl = (S && S.level) || 1;
+  const surf = H*0.40, floor = H*0.88, left = W*0.04, right = W*Math.min(0.70, 0.62 + 0.015*lvl), steps = 4 + stage + Math.min(2, lvl - 1);
+  const sh = (floor - surf)/steps, sw = (right-left)*0.38/steps;
+  const wallL = [], wallR = [];
+  for(let i=0;i<=steps;i++){ wallL.push([left + i*sw, surf + i*sh]); wallR.push([right - i*sw*1.25, surf + i*sh]); }
+  return {surf, floor, left, right, steps, sh, sw, wallL, wallR, floorL:left + steps*sw, floorR:right - steps*sw*1.25};
+}
+
+/* ---------- Main draw ---------- */
+function drawScene(t){
+  if(!W || !S) return;
+  const g = geom(), wx = S.last.weather, wet = wx !== "clear", mp = mainPit(S);
+  // Time of day: one full cycle every ~2 minutes (fixed mid-morning with reduced motion)
+  const phase = reduceMotion ? 0.32 : ((t/120000) + 0.28) % 1;
+  const elev = Math.sin(phase*Math.PI*2);                     // >0 day, <0 night
+  const light = clamp(elev*1.5 + 0.35, 0, 1);
+  const duskK = clamp(1 - Math.abs(elev)*3.5, 0, 1);          // strongest at sunrise/sunset
+
+  // Sky
+  let top = mix(PAL.nightTop, PAL.dayTop, light), hor = mix(PAL.nightHor, PAL.dayHor, light);
+  hor = mix(hor, PAL.dusk, duskK*0.65);
+  if(wet){ top = mix(top, PAL.storm, .6*light + .2); hor = mix(hor, PAL.storm, .6); }
+  const sky = ctx.createLinearGradient(0, 0, 0, g.surf); sky.addColorStop(0, top); sky.addColorStop(1, hor);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, g.surf + 2);
+  // Stars at night
+  if(light < .5 && !wet){ for(const s of stars){ ctx.fillStyle = `rgba(255,255,255,${(.5 - light)*1.6*(.6 + .4*Math.sin(t/700 + s.tw))})`; ctx.fillRect(s.x, s.y, s.r, s.r); } }
+  // Sun or moon on an arc across the sky
+  const arcX = W*(0.08 + 0.84*((phase + 0.25) % 0.5)/0.5), arcY = g.surf - Math.abs(elev)*g.surf*0.85 + 6;
+  if(!wet){
+    if(elev > 0){ const sg = ctx.createRadialGradient(arcX, arcY, 2, arcX, arcY, 40); sg.addColorStop(0, "rgba(255,240,200,1)"); sg.addColorStop(.25, "rgba(255,210,140,.6)"); sg.addColorStop(1, "rgba(255,180,100,0)"); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(arcX, arcY, 40, 0, 7); ctx.fill(); }
+    else { ctx.fillStyle = "rgba(230,235,245,.9)"; ctx.beginPath(); ctx.arc(arcX, arcY, 7, 0, 7); ctx.fill(); ctx.fillStyle = top; ctx.beginPath(); ctx.arc(arcX + 3, arcY - 2, 6, 0, 7); ctx.fill(); }
+  }
+  // Mountain ranges (far, then near), tinted by the light
+  ranges.forEach((pts, l) => {
+    ctx.fillStyle = mix(mix(l ? PAL.range2 : PAL.range1, hor, l ? .35 : .55), PAL.nightTop, (1 - light)*.75);
+    ctx.beginPath(); ctx.moveTo(-10, g.surf); pts.forEach(([x,y]) => ctx.lineTo(x, y + (g.surf - H*0.40))); ctx.lineTo(W + 10, g.surf); ctx.fill();
+  });
+  // Clouds (heavier and darker in the wet)
+  for(const c of clouds){
+    const col = wet ? "rgba(70,78,90,.85)" : `rgba(255,255,255,${.25 + .45*light})`;
+    ctx.fillStyle = col; for(let k=0;k<4;k++){ ctx.beginPath(); ctx.ellipse(c.x + k*14*c.s, c.y + (k%2)*3, 16*c.s, 7*c.s, 0, 0, 7); ctx.fill(); }
+    if(!reduceMotion){ c.x += c.v*(wet ? 3 : 1); if(c.x > W + 60) c.x = -80; }
+  }
+
+  // Distant second pit: a notch on the far plain with tiny lights and trucks
+  const wk = working(S);
+  if(wk.length > 1){
+    const px = W*0.30, pw = W*0.22, py = g.surf - 3;
+    ctx.fillStyle = mix(PAL.obDark, PAL.nightTop, (1 - light)*.6); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + pw*.15, py - 9); ctx.lineTo(px + pw*.85, py - 9); ctx.lineTo(px + pw, py); ctx.fill();
+    for(let k=0;k<3;k++){ const f = ((reduceMotion ? 0 : t/9000) + k/3) % 1; ctx.fillStyle = PAL.gear; ctx.fillRect(px + pw*(.2 + .6*f), py - 11, 4, 2); }
+    if(light < .5){ ctx.fillStyle = "rgba(255,220,150,.9)"; ctx.fillRect(px + pw*.3, py - 14, 2, 2); ctx.fillRect(px + pw*.7, py - 14, 2, 2); }
+  }
+  // Ground strata across the whole width
+  const band = (y0, y1, c) => { ctx.fillStyle = c; ctx.fillRect(0, y0, W, y1 - y0); };
+  band(g.surf, g.surf + 7, PAL.soil); band(g.surf + 7, H, PAL.ob);
+  for(let i=0;i<3;i++) band(g.surf + 18 + i*22, g.surf + 24 + i*22, PAL.ob2);
+  band(g.floor - 24, g.floor - 6, PAL.coal); band(g.floor - 6, H, PAL.obDark);
+
+  // The pit: back highwall (darker, shows the seam) inside the cut outline
+  const cut = new Path2D(); cut.moveTo(g.wallL[0][0], g.surf);
+  for(let i=0;i<g.steps;i++){ cut.lineTo(g.wallL[i][0], g.wallL[i][1] + g.sh); cut.lineTo(g.wallL[i+1][0], g.wallL[i][1] + g.sh); }
+  cut.lineTo(g.floorR, g.floor);
+  for(let i=g.steps;i>0;i--){ cut.lineTo(g.wallR[i][0], g.wallR[i][1] - g.sh); cut.lineTo(g.wallR[i-1][0], g.wallR[i][1] - g.sh); }
+  cut.lineTo(g.right, g.surf); cut.closePath();
+  ctx.save(); ctx.clip(cut);
+  const hw = ctx.createLinearGradient(0, g.surf, 0, g.floor); hw.addColorStop(0, mix(PAL.ob, PAL.ink, .25)); hw.addColorStop(1, mix(PAL.obDark, PAL.ink, .35));
+  ctx.fillStyle = hw; ctx.fillRect(0, g.surf, W, g.floor - g.surf);
+  for(let i=0;i<4;i++){ ctx.fillStyle = rgba(PAL.ob2, .35); ctx.fillRect(0, g.surf + 14 + i*20, W, 4); }       // highwall bedding
+  ctx.fillStyle = PAL.coal; ctx.fillRect(0, g.floor - 30, W, 22);                                                      // exposed seam
+  ctx.fillStyle = "rgba(160,190,220,.12)"; for(let x=0;x<W;x+=9) ctx.fillRect(x, g.floor - 30 + ((x*7)%18), 3, 1);  // seam glints
+  // Sunlight falls across the highwall
+  const sun = ctx.createLinearGradient(0, g.surf, W*.7, g.floor); sun.addColorStop(0, `rgba(255,220,160,${.18*light})`); sun.addColorStop(1, "rgba(0,0,0,.25)");
+  ctx.fillStyle = sun; ctx.fillRect(0, g.surf, W, g.floor - g.surf);
+  ctx.restore();
+  // Bench tops (lit) and risers (shaded) on both walls
+  for(let i=0;i<g.steps;i++){
+    const yT = g.wallL[i][1] + g.sh;
+    ctx.fillStyle = mix(PAL.ob, "#ffffff", .15*light); ctx.fillRect(g.wallL[i][0], yT - 2, g.wallL[i+1][0] - g.wallL[i][0] + 1, 3);
+    ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(g.wallL[i][0], g.wallL[i][1], 3, g.sh);
+    const rx = g.wallR[i+1][0], ry = g.wallR[i+1][1] - g.sh;
+    ctx.fillStyle = mix(PAL.ob, "#ffffff", .1*light); ctx.fillRect(rx, ry - 2, g.wallR[i][0] - rx + 1, 3);
+  }
+  ctx.fillStyle = mix(PAL.obDark, "#000000", .2); ctx.fillRect(g.floorL, g.floor - 7, g.floorR - g.floorL, 7);     // pit floor
+
+  // In-pit crusher-conveyor: crusher on the floor, belt up the left benches to the surface
+  if(S.ipcc){
+    const cx = g.floorL + 4, cy = g.floor - 7, ex = g.left + 4, ey = g.surf - 4;
+    ctx.fillStyle = "#3a434e"; ctx.fillRect(cx - 6, cy - 12, 14, 12);
+    ctx.strokeStyle = "#2b333d"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, cy - 10); ctx.lineTo(ex, ey); ctx.stroke();
+    if(!reduceMotion){ ctx.fillStyle = "#c49a6c"; for(let k=0;k<10;k++){ const f = ((t/1400) + k/10) % 1; ctx.fillRect(cx + (ex - cx)*f - 1, cy - 10 + (ey - cy + 10)*f - 3, 3, 2); } }
+  }
+  // Haul road: from the floor up the right-hand benches to the ROM pad
+  const ramp = [[g.floorL + 50, g.floor - 7], [g.floorR, g.floor - 7]];
+  for(let i=g.steps;i>0;i--){ ramp.push([g.wallR[i][0], g.wallR[i][1] - 2]); ramp.push([g.wallR[i-1][0], g.wallR[i][1] - g.sh - 2]); }
+  ramp.push([g.right + 8, g.surf - 2], [W*0.76, g.surf - 2]);
+  ctx.strokeStyle = "rgba(20,14,8,.45)"; ctx.lineWidth = 3; ctx.beginPath(); ramp.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y)); ctx.stroke();
+
+  // ROM stockpile (shaded cone), conveyor, rail loadout, rail line
+  const stock = S.stock.thermal + S.stock.met, sh = clamp(10 + stock/7e3, 10, 52), sx = W*0.76;
+  const pile = ctx.createLinearGradient(sx - sh, 0, sx + sh, 0); pile.addColorStop(0, "#2a2f36"); pile.addColorStop(.5, PAL.coal); pile.addColorStop(1, "#000");
+  ctx.fillStyle = pile; ctx.beginPath(); ctx.moveTo(sx - sh*1.4, g.surf); ctx.lineTo(sx, g.surf - sh); ctx.lineTo(sx + sh*1.4, g.surf); ctx.fill();
+  const lx = W*0.92, ly = g.surf - 34;
+  ctx.strokeStyle = "#39424d"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx + 6, g.surf - 6); ctx.lineTo(lx, ly + 4); ctx.stroke();       // conveyor
+  if(S.last.shipped > 0 && !reduceMotion){ ctx.fillStyle = "#000"; for(let k=0;k<8;k++){ const f = ((t/1600) + k/8) % 1; ctx.fillRect(sx + 6 + (lx - sx - 6)*f, g.surf - 6 + (ly + 4 - g.surf + 6)*f - 3, 3, 2); } }
+  ctx.fillStyle = "#2b333d"; ctx.fillRect(lx - 4, ly, 14, 34); ctx.fillRect(lx - 10, ly - 4, 26, 6);                                         // loadout tower
+  ctx.fillStyle = "#1a1f26"; ctx.fillRect(0, g.surf - 2, W, 2);                                                                                // rail
+  if(S.last.shipped > 0){
+    const off = reduceMotion ? W*0.45 : (t/35) % (W + 260);
+    for(let i=0;i<8;i++){ const x = W - off + i*24 + 30; if(x > -30 && x < W + 30){
+      if(i === 0){ ctx.fillStyle = PAL.orange; ctx.fillRect(x, g.surf - 13, 22, 11); ctx.fillStyle = "#fff4"; ctx.fillRect(x + 2, g.surf - 11, 5, 3); }
+      else { ctx.fillStyle = "#4a5360"; ctx.fillRect(x, g.surf - 11, 21, 9); ctx.fillStyle = PAL.coal; ctx.beginPath(); ctx.moveTo(x + 1, g.surf - 11); ctx.lineTo(x + 10, g.surf - 15); ctx.lineTo(x + 20, g.surf - 11); ctx.fill(); }
+    } }
+  }
+
+  // Flood water with shimmer
+  if(wx === "flood"){
+    const wy = g.floor - (S.pumps ? 16 : 40);
+    const wg = ctx.createLinearGradient(0, wy, 0, g.floor); wg.addColorStop(0, rgba(PAL.water, .85)); wg.addColorStop(1, rgba("#123a5c", .95));
+    ctx.fillStyle = wg; ctx.beginPath(); ctx.moveTo(g.floorL - 20, wy);
+    for(let x = g.floorL - 20; x <= g.floorR + 30; x += 6) ctx.lineTo(x, wy + Math.sin(x/9 + t/400)*1.5);
+    ctx.lineTo(g.floorR + 30, g.floor); ctx.lineTo(g.floorL - 20, g.floor); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 1; for(let k=0;k<5;k++){ const x = g.floorL + ((t/30 + k*60) % (g.floorR - g.floorL)); ctx.beginPath(); ctx.moveTo(x, wy + 4 + k*3); ctx.lineTo(x + 14, wy + 4 + k*3); ctx.stroke(); }
+  }
+
+  // Gear: dragline on the second bench, diggers on the floor, dozer on a bench
+  const diggerSpots = [];
+  if(mp && mp.drag) drawDragline(g.wallL[1][0] + 8, g.wallL[1][1] + g.sh, g, t);
+  if(mp){
+    const kinds = [...Array(mp.ultra || 0).fill(1.9), ...Array(mp.shovel).fill(1.45), ...Array(mp.exc).fill(1)].slice(0, 3);
+    let x = g.floorL + 12;
+    kinds.forEach((s, i) => { drawDigger(x, g.floor - 7, s, reduceMotion ? 0 : Math.sin(t/520 + i*1.7)); diggerSpots.push([x, g.floor - 7 - 26*s, s > 1.6 ? "UX" : s > 1 ? "SH" : "EX", i]); x += 36*s; });
+  }
+  const towers = [[g.wallL[1][0] + 30, g.wallL[1][1] + g.sh], [g.wallR[2][0] + 10, g.wallR[2][1] - g.sh]];
+  for(const [x, y] of towers){ ctx.fillStyle = "#2a3038"; ctx.fillRect(x, y - 22, 2, 22); ctx.fillRect(x - 4, y - 25, 10, 3); }
+  if(S.dozer > 0){ const bx = g.wallL[3][0] + 14 + (reduceMotion ? 0 : (Math.sin(t/1500) + 1)*18); drawDozer(bx, g.wallL[3][1] + g.sh - 1); }
+
+  // Autonomous haul trucks cycling the ramp: loaded up, empty back
+  const fleetN = S.truck + (S.etruck || 0), nT = mp && (wx !== "flood" || S.pumps) ? Math.min(fleetN, 10) : 0;
+  const lens = []; let total = 0;
+  for(let i=1;i<ramp.length;i++){ const d = Math.hypot(ramp[i][0]-ramp[i-1][0], ramp[i][1]-ramp[i-1][1]); lens.push(d); total += d; }
+  const at = s => { let d = s*total; for(let i=0;i<lens.length;i++){ if(d <= lens[i]){ const k = d/lens[i]; return [ramp[i][0] + (ramp[i+1][0]-ramp[i][0])*k, ramp[i][1] + (ramp[i+1][1]-ramp[i][1])*k, ramp[i+1][0] >= ramp[i][0] ? 1 : -1]; } d -= lens[i]; } return [...ramp[ramp.length-1], 1]; };
+  const trucks = [];
+  for(let i=0;i<nT;i++){
+    // Cycle: haul up (0–0.44), tip at the ROM (0.44–0.56), return empty (0.56–1)
+    const ph = ((reduceMotion ? 0.3 : t/18000) + i/nT) % 1;
+    const up = ph < 0.44, tipping = ph >= 0.44 && ph < 0.56, s = up ? ph/0.44 : tipping ? 1 : 1 - (ph - 0.56)/0.44;
+    const tilt = tipping ? Math.sin((ph - 0.44)/0.12*Math.PI)*0.6 : 0;
+    const [x, y, dir] = at(s), d = up || tipping ? dir : -dir, electric = i < (S.etruck || 0);
+    drawTruck(x, y, d, up || (tipping && tilt < 0.3), tilt, electric); trucks.push([x, y, d]);
+    if(tipping && tilt > 0.4 && !reduceMotion && Math.random() < 0.3) puffs.push({x:x - d*14, y:y - 4, r:2, a:.3});
+    if(up && !reduceMotion && Math.random() < 0.03) puffs.push({x, y, r:2, a:.35});
+  }
+
+  // Survey drone sweeping the pit with a scan beam
+  const dx = W*0.34 + (reduceMotion ? 0 : Math.sin(t/5000)*W*0.22), dy = g.surf - 26 + (reduceMotion ? 0 : Math.sin(t/800)*3);
+  ctx.fillStyle = rgba(PAL.cyan, .07); ctx.beginPath(); ctx.moveTo(dx - 2, dy + 3); ctx.lineTo(dx - 26, g.floor - 8); ctx.lineTo(dx + 26, g.floor - 8); ctx.lineTo(dx + 2, dy + 3); ctx.fill();
+  ctx.fillStyle = "#cfd8e3"; ctx.fillRect(dx - 6, dy - 1, 12, 3); ctx.fillRect(dx - 10, dy - 3, 5, 1.5); ctx.fillRect(dx + 5, dy - 3, 5, 1.5);
+
+  // Blast: a flash and a rolling brown plume off the highwall, for ~5s after each month is run
+  const bt = t - blastT;
+  if(bt >= 0 && bt < 5000){
+    const bx = g.floorL + (g.floorR - g.floorL)*0.55, by = g.floor - 34;
+    if(bt < 160){ ctx.fillStyle = `rgba(255,220,160,${.6*(1 - bt/160)})`; ctx.fillRect(0, 0, W, H); }
+    for(let k=0;k<7;k++){ const r = 6 + bt/60 + k*3, a = .45*(1 - bt/5000); ctx.fillStyle = `rgba(150,110,75,${a})`; ctx.beginPath(); ctx.arc(bx + (k - 3)*9 + Math.sin(k + bt/700)*5, by - bt/90 - k*4, r, 0, 7); ctx.fill(); }
+  }
+  // Dust, rain, lightning
+  for(const p of puffs){ ctx.fillStyle = `rgba(200,160,110,${Math.max(0,p.a)})`; ctx.beginPath(); ctx.arc(p.x, p.y - 5, p.r, 0, 7); ctx.fill(); if(!reduceMotion){ p.r += .18; p.a -= .006; p.y -= .12; } }
+  puffs = puffs.filter(p => p.a > 0).slice(-90);
+  if(wet){
+    ctx.strokeStyle = "rgba(170,200,235,.55)"; ctx.lineWidth = 1; ctx.beginPath();
+    for(const d of drops){ ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 3, d.y + 9); if(!reduceMotion){ d.y += d.v; d.x -= .9; if(d.y > H){ d.y = -10; d.x = Math.random()*W*1.1; } } }
+    ctx.stroke();
+    if(!reduceMotion && Math.random() < 0.004) flash = 1;
+  }
+
+  // Night: darken the world, then draw the lights on top
+  const night = (1 - light)*0.62 + (wet ? .12 : 0);
+  ctx.fillStyle = `rgba(4,8,20,${night})`; ctx.fillRect(0, 0, W, H);
+  if(night > .2){
+    for(const [x, y, d] of trucks){                                          // headlight cones
+      const hg = ctx.createRadialGradient(x + d*12, y - 7, 1, x + d*30, y - 6, 34); hg.addColorStop(0, `rgba(255,240,200,${night*.9})`); hg.addColorStop(1, "rgba(255,240,200,0)");
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.moveTo(x + d*11, y - 8); ctx.lineTo(x + d*48, y - 16); ctx.lineTo(x + d*48, y + 2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#ffd27a"; ctx.fillRect(x + d*11 - 1, y - 9, 2, 2);
+    }
+    for(const [x, y] of towers){ const tg = ctx.createRadialGradient(x + 1, y - 22, 1, x + 1, y - 10, 50); tg.addColorStop(0, `rgba(255,245,215,${night})`); tg.addColorStop(1, "rgba(255,245,215,0)"); ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(x - 4, y - 24); ctx.lineTo(x - 40, y + 30); ctx.lineTo(x + 44, y + 30); ctx.lineTo(x + 6, y - 24); ctx.fill(); }
+    ctx.fillStyle = `rgba(255,190,90,${night})`; for(let i=1;i<ramp.length-1;i+=2) ctx.fillRect(ramp[i][0] - 1, ramp[i][1] - 5, 2, 2);   // road marker lights
+    ctx.fillStyle = `rgba(255,220,150,${night})`; ctx.fillRect(lx - 1, ly + 6, 4, 3); ctx.fillRect(lx - 1, ly + 14, 4, 3);              // loadout windows
+  }
+  // Ute: a light vehicle patrolling the surface road, amber beacon on the roof
+  { const f = reduceMotion ? .3 : (Math.sin(t/7000) + 1)/2, ux = g.right + 14 + f*(W*0.74 - g.right - 30), uy = g.surf - 3, ud = Math.cos(t/7000) > 0 ? 1 : -1;
+    ctx.fillStyle = "#e9eef3"; ctx.fillRect(ux - 7, uy - 6, 14, 4); ctx.fillRect(ux - (ud > 0 ? 1 : 6), uy - 9, 7, 3);
+    ctx.fillStyle = "#14181d"; ctx.fillRect(ux - 6, uy - 2, 3, 2); ctx.fillRect(ux + 3, uy - 2, 3, 2);
+    ctx.fillStyle = `rgba(255,170,40,${reduceMotion ? 1 : (Math.sin(t/120) > 0 ? 1 : .25)})`; ctx.fillRect(ux, uy - 11, 2, 2); }
+  // Beacons: drone nav lights always; a red beacon at the gate after an incident
+  const blink = reduceMotion ? 1 : (Math.sin(t/200) > 0 ? 1 : .2);
+  ctx.fillStyle = `rgba(255,70,70,${blink})`; ctx.fillRect(dx - 10, dy - 4, 2, 2); ctx.fillStyle = `rgba(80,255,150,${blink})`; ctx.fillRect(dx + 8, dy - 4, 2, 2);
+  if(S.last.incident){ const a = reduceMotion ? 1 : .5 + .5*Math.sin(t/150); const bg = ctx.createRadialGradient(W*.96, g.surf - 40, 1, W*.96, g.surf - 40, 18); bg.addColorStop(0, `rgba(255,60,60,${a})`); bg.addColorStop(1, "rgba(255,60,60,0)"); ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(W*.96, g.surf - 40, 18, 0, 7); ctx.fill(); }
+  if(flash > .02){ ctx.fillStyle = `rgba(220,230,255,${flash*.55})`; ctx.fillRect(0, 0, W, H); flash *= .82; }
+
+  // HUD: tags on gear and stockpile, corner brackets
+  ctx.font = "600 9px 'JetBrains Mono', monospace"; ctx.textBaseline = "bottom";
+  const tagAt = (x, y, text) => { const w = ctx.measureText(text).width + 8; ctx.fillStyle = "rgba(6,12,20,.72)"; ctx.fillRect(x, y - 13, w, 12); ctx.strokeStyle = rgba(PAL.cyan, .6); ctx.lineWidth = 1; ctx.strokeRect(x + .5, y - 12.5, w - 1, 11); ctx.fillStyle = PAL.cyan; ctx.fillText(text, x + 4, y - 2); ctx.beginPath(); ctx.moveTo(x + 4, y); ctx.lineTo(x + 4, y + 5); ctx.stroke(); };
+  if(diggerSpots[0]){ const [x, y, k] = diggerSpots[0]; tagAt(x - 6, y - 4, `${k}-01 · ${kt(coalRate(S))}/mo`); }
+  tagAt(sx - 18, g.surf - sh - 6, `ROM ${kt(stock)}`);
+  if(nT) tagAt(14, H - 12, `AHS FLEET ×${fleetN}` + (S.etruck ? ` · ${S.etruck} ELECTRIC` : " · DIESEL"));
+  if(mp) tagAt(W - 128, H - 12, `BENCH ${depthStage(mp) + 1}/5 · STRIP ${stripOf(mp).toFixed(1)}`);
+  ctx.strokeStyle = rgba(PAL.cyan, .45); ctx.lineWidth = 1.5;
+  const br = 12; [[6,6,1,1],[W-6,6,-1,1],[6,H-6,1,-1],[W-6,H-6,-1,-1]].forEach(([x,y,a,b]) => { ctx.beginPath(); ctx.moveTo(x, y + br*b); ctx.lineTo(x, y); ctx.lineTo(x + br*a, y); ctx.stroke(); });
+}
+
+/* ---------- Gear sprites (drawn with simple shading) ---------- */
+// Excavator (s=1) or face shovel (s≈1.45): tracks, body, cab glass, boom, stick, bucket
+function drawDigger(x, y, s, swing){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = "#1b2027"; ctx.fillRect(-13, -6, 28, 6); ctx.fillStyle = "#3a414b"; for(let k=-11;k<14;k+=4) ctx.fillRect(k, -5, 2, 4);
+  const ultra = s > 1.6;                                            // ultra-class: white house, orange stripe
+  const body = ctx.createLinearGradient(0, -16, 0, -6); body.addColorStop(0, ultra ? "#f2f5f8" : PAL.gear); body.addColorStop(1, ultra ? "#aeb8c3" : PAL.gearDark);
+  ctx.fillStyle = body; ctx.fillRect(-11, -16, 22, 10); ctx.fillRect(-3, -23, 10, 7);
+  if(ultra){ ctx.fillStyle = PAL.orange; ctx.fillRect(-11, -11, 22, 1.5); }
+  ctx.fillStyle = "#9fd9f5"; ctx.fillRect(-1, -22, 6, 4);
+  ctx.strokeStyle = PAL.gearDark; ctx.lineWidth = 3.2; ctx.lineCap = "round";
+  const bx = 24, by = -30 + swing*3, tx = 35, ty = -13 + swing*4;
+  ctx.beginPath(); ctx.moveTo(10, -15); ctx.lineTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke();
+  ctx.fillStyle = "#222830"; ctx.beginPath(); ctx.moveTo(tx - 4, ty - 2); ctx.lineTo(tx + 6, ty); ctx.lineTo(tx - 2, ty + 7); ctx.fill();
+  ctx.restore();
+}
+// Dragline: walking base, house, long lattice boom, hoist rope and bucket over the pit
+function drawDragline(x, y, g, t){
+  ctx.fillStyle = "#1b2027"; ctx.fillRect(x - 16, y - 6, 34, 6);
+  const body = ctx.createLinearGradient(0, y - 24, 0, y - 6); body.addColorStop(0, PAL.gear); body.addColorStop(1, PAL.gearDark);
+  ctx.fillStyle = body; ctx.fillRect(x - 14, y - 22, 30, 16); ctx.fillRect(x - 4, y - 31, 12, 9);
+  const sw = reduceMotion ? 0 : Math.sin(t/1900), tipX = x + W*0.2 + sw*24, tipY = y - 84;
+  ctx.strokeStyle = "#2a3038"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x + 12, y - 20); ctx.lineTo(tipX, tipY); ctx.stroke();
+  ctx.lineWidth = .8; for(let k=1;k<8;k++){ const f = k/8; ctx.beginPath(); ctx.moveTo(x + 12 + (tipX - x - 12)*f, y - 20 + (tipY - y + 20)*f); ctx.lineTo(x + 12 + (tipX - x - 12)*(f + .06), y - 24 + (tipY - y + 20)*(f + .06)); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(x + 2, y - 31); ctx.lineTo(tipX, tipY); ctx.stroke();
+  const bkY = g.floor - 34 + (reduceMotion ? 0 : Math.sin(t/950)*12);
+  ctx.beginPath(); ctx.moveTo(tipX, tipY); ctx.lineTo(tipX, bkY); ctx.stroke();
+  ctx.fillStyle = "#222830"; ctx.fillRect(tipX - 7, bkY, 14, 8);
+}
+// Autonomous haul truck: tray, cab with sensor pod, coal load when going up, wheels
+// tilt = tray tip angle (radians) while dumping; electric trucks are bigger, white with a cyan stripe
+function drawTruck(x, y, dir, loaded, tilt=0, electric=false){
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir*(electric ? 1.2 : 1), electric ? 1.2 : 1);
+  const top = electric ? "#f2f5f8" : PAL.gear, bot = electric ? "#aeb8c3" : PAL.gearDark;
+  const body = ctx.createLinearGradient(0, -14, 0, -4); body.addColorStop(0, top); body.addColorStop(1, bot);
+  ctx.fillStyle = "#2a3038"; ctx.fillRect(-14, -6, 26, 2);                                         // chassis
+  ctx.fillStyle = body; ctx.fillRect(5, -12, 7, 8);                                                // cab / sensor deck
+  ctx.fillStyle = PAL.cyan; ctx.fillRect(8, -15, 3, 3);                                            // lidar pod
+  if(electric){ ctx.fillStyle = PAL.cyan; ctx.fillRect(5, -7, 7, 1.5); }
+  // Tray pivots at its back corner when tipping
+  ctx.save(); ctx.translate(-14, -5); ctx.rotate(-tilt);
+  ctx.fillStyle = body; ctx.beginPath(); ctx.moveTo(-1, -8); ctx.lineTo(19, -8); ctx.lineTo(17, 0); ctx.lineTo(1, 0); ctx.fill();
+  if(loaded){ ctx.fillStyle = PAL.coal; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(9, -14); ctx.lineTo(18, -8); ctx.fill(); }
+  ctx.restore();
+  ctx.fillStyle = "#14181d"; ctx.beginPath(); ctx.arc(-9, -3, 3.4, 0, 7); ctx.arc(7, -3, 3.4, 0, 7); ctx.fill();
+  ctx.fillStyle = "#59626d"; ctx.beginPath(); ctx.arc(-9, -3, 1.3, 0, 7); ctx.arc(7, -3, 1.3, 0, 7); ctx.fill();   // hubs
+  ctx.restore();
+}
+function drawDozer(x, y){
+  ctx.fillStyle = "#1b2027"; ctx.fillRect(x - 10, y - 4, 20, 4);
+  ctx.fillStyle = PAL.gear; ctx.fillRect(x - 9, y - 11, 15, 7); ctx.fillRect(x - 4, y - 16, 7, 5);
+  ctx.fillStyle = "#2a3038"; ctx.fillRect(x + 8, y - 11, 3, 11);
+}
+function burst(){ blastT = performance.now(); if(reduceMotion || !W) return; for(let i=0;i<18;i++) puffs.push({x:W*0.12 + Math.random()*W*0.45, y:H*0.86 - Math.random()*50, r:2 + Math.random()*3, a:.4}); }
+function loop(t){ if(tab === "mine" && !document.hidden) drawScene(t); requestAnimationFrame(loop); }
+
+/* ---------- Wire up buttons ---------- */
+$("runBtn").onclick = runMonth;
+$("exploreBtn").onclick = () => act(A.explore, Math.random);
+$("bonusBtn").onclick = () => act(A.bonus);
+$("overhaulBtn").onclick = () => act(A.overhaul);
+$("washBtn").onclick = () => act(A.wash);
+$("pumpBtn").onclick = () => act(A.pumps);
+$("ipccBtn").onclick = () => act(A.ipcc);
+$("railBtn").onclick = () => act(A.rail);
+$("borrowBtn").onclick = () => act(A.borrow);
+$("repayBtn").onclick = () => act(A.repay);
+let armNew = false;   // New game needs a second tap (confirm() is blocked in the viewer)
+$("newBtn").onclick = () => {
+  if(!armNew){ armNew = true; $("newBtn").textContent = "Tap again"; setTimeout(() => { armNew = false; $("newBtn").textContent = "New game"; }, 3000); return; }
+  armNew = false; $("newBtn").textContent = "New game"; pickDifficulty();
+};
+window.addEventListener("resize", sizeScene);
+
+/* ---------- Boot ---------- */
+if(load()){ render(); if(S.pending) showEvent(); else if(S.levelUp || S.meeting || S.over || S.review) nextModal(); }
+else { S = makeState("normal"); render(); pickDifficulty(); }
+sizeScene();
+if(!reduceMotion) requestAnimationFrame(loop);
+</script>
+
+</body></html>
