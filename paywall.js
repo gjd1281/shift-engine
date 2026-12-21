@@ -35,7 +35,11 @@
     // Code #2 = FREE code for Gavin's crew (20 Dec 2026). Kept separate from the paying
     // customers' code so it can be switched off alone: delete this line (and the comma
     // above), then bump the versions. Phones already unlocked stay unlocked.
-    '7a0d0a181e744cd665601b393c1fab7e8a06909ae89a53db0878ba255d7ebfad'
+    '7a0d0a181e744cd665601b393c1fab7e8a06909ae89a53db0878ba255d7ebfad',
+    // Code #3 = one-off FREE code for one mate (21 Dec 2026). The app can't count uses, so
+    // once his phone is unlocked delete this line (and the comma above) and bump the versions.
+    // That kills the code for anyone else; his phone stays unlocked.
+    '67449975c86dc17e314622c995c55e5083d6ae03f52b148df3cb56bd6f138cfd'
   ];
   var FKEY = 'ultimate-shift-engine.founder';
   var PKEY = 'ultimate-shift-engine.pro';    // set to {pro:true,at:'YYYY-MM-DD'} once unlocked
