@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Ultimate Shift Engine</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0C0A14">
@@ -1111,11 +1111,15 @@
   function drawRing(){
     const svg=$('ring'),n=pattern.length,ti=idxFor(wheelBase());   // spin: pointer day, not always today
     const stepA=360/n,gap=Math.min(1.6,stepA*0.16);
-    const rot=-(ti*stepA), back=(ti*stepA).toFixed(2);
+    // Worlds (23 Dec 2026): seTyre draws the haul truck tyre round the ring, and turns the wheel almost
+    // half a day so today sits square under the marker. Not a full half: holidays.js and wheeldates.js
+    // read the days clockwise from the top, so today must stay a hair past it.
+    const skin=window.seTyre, turnBy=skin?0.46*stepA:0;
+    const rot=-(ti*stepA)-turnBy, back=(-rot).toFixed(2);
     const T=THEMES[themeIdx];
-    let g='<g id="ringSpin">';
+    let g='<g id="ringSpin">'+(skin?skin.turning():'');
     pattern.forEach((t,i)=>{
-      g+='<path d="'+arc(RR,-90+i*stepA+gap,-90+(i+1)*stepA-gap)+'" stroke="'+STROKE[t]+
+      g+='<path d="'+arc(RR,-90+i*stepA+gap,-90+(i+1)*stepA-gap)+'" stroke="'+(skin?skin.paint(t):STROKE[t])+
          '" stroke-width="'+RSW+'" fill="none" data-i="'+i+'"/>';
     });
     const every=n>32?2:1;
@@ -1138,7 +1142,7 @@
     const pc=T.team?T.p2:'var(--day)';
     const ptr='<g><path d="M150 16 L140 -6 L160 -6 Z" fill="'+pc+'"/>'+
               '<rect x="144" y="-8" width="12" height="6" rx="2" fill="'+pc+'"/></g>';
-    svg.innerHTML=GRAD+g+hub+ptr;
+    svg.innerHTML=GRAD+(skin?skin.still()+g+skin.marker():g+hub+ptr);
     const sp=svg.querySelector('#ringSpin');
     if(sp){
       sp.style.transformOrigin='150px 150px';
@@ -2278,10 +2282,11 @@
 <script src="crib-banter.js"></script>
 <script src="crib.js"></script>
 <script src="wheeldates.js?v=4"></script><script src="holidays.js?v=2"></script>
-<script src="wheelspin.js?v=2"></script><!-- 15 Dec 2026: spin the wheel to look ahead -->
+<script src="wheelspin.js?v=3"></script><!-- 15 Dec 2026: spin the wheel to look ahead -->
 <script src="growth.js?v=3"></script>
-<script src="hometools.js?v=1"></script><!-- 23 Dec 2026: "Am I home?" + quick setup; after growth.js, wheelspin.js, holidays.js -->
+<script src="hometools.js?v=2"></script><!-- 23 Dec 2026: "Am I home?" + quick setup; after growth.js, wheelspin.js, holidays.js -->
 <script src="paywall.js?v=6"></script>
+<script src="scenes.js?v=1"></script>
 <script src="weather.js?v=1"></script>
 <!-- 📈 PRIVATE VISITOR COUNTER (15 Dec 2026, Gavin: "Apply to duffs way and shift engine").
      stats.js runs first (plain script: count.js reads its settings on start), then GoatCounter's
@@ -2291,5 +2296,6 @@
      this phone. Off-site script: sw.js lets it straight through (never cached). -->
 <!-- data-events (15 Dec "Do all"): "Send to a mate" taps and Unlock (buy) taps, counted as events -->
 <script src="stats.js?v=5" data-funnel="shift-engine" data-title=".brand" data-events='{".gr-share":"se-send-to-mate",".pw-btn":"se-unlock-buy","#htOpen":"se-quick-setup-opened","#htYes":"se-quick-setup-done","#htSend":"se-am-i-home-sent","[data-sub=\"hell\"]":"se-crib-shift-from-hell","[data-sub=\"boss\"]":"se-crib-pit-boss"}'></script>
+<script src="worlds.js?v=1"></script><!-- 23 Dec 2026: the tyre, the worlds, poster maker. Last, so it can place everything above -->
 <script data-goatcounter="https://duffsway.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 

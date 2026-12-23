@@ -225,6 +225,7 @@
     if (!open) { if (onSample()) { if (!bar) buildBar(); } else if (bar) { bar.remove(); bar = null; } }
   }
   window.seHomeTools = refresh;
+  window.seIsHome = isHome;                            // worlds.js: home or on leave
   // Leave added or removed in the Holidays sheet doesn't redraw the roster, so recheck after taps
   document.addEventListener('click', function () { setTimeout(renderHome, 120); });
   refresh();

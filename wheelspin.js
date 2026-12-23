@@ -54,7 +54,7 @@
   function paintBar() {
     var k = api.offset();
     if (!k) {
-      bar.innerHTML = '<span style="font-size:12px;color:var(--muted)">↻ Spin the wheel to look ahead</span>';
+      bar.innerHTML = '<span style="font-size:12px;color:var(--muted)">↻ Spin the ' + (window.seTyre ? 'tyre' : 'wheel') + ' to look ahead</span>';
       return;
     }
     bar.innerHTML = '<button type="button" id="wsToday" style="font:600 13px/1 inherit;padding:8px 14px;' +
