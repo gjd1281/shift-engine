@@ -384,6 +384,6 @@
     if (!st || (!st.founder && (st.since === today || st.since > '2026-12-23'))) { done(); return; }
     var n = el('div', 'ht-bar', '<div class="ht-top" style="display:block"><b>New look, same roster.</b><br>Nothing you saved has changed. Like the old one better? Tap Modes, then Classic look.</div>'), row = n.appendChild(el('div', 'ht-row'));
     row.style.marginTop = '10px'; [['See the modes', function () { pick(); }], ['Got it', null]].forEach(function (x, i) { var b = row.appendChild(el('button', 'ht-btn' + (i ? ' alt' : ''), x[0])); b.type = 'button'; b.addEventListener('click', function () { done(); n.remove(); if (x[1]) x[1](); }); });
-    roster.insertBefore(n, head);
+    posterBtn.parentNode.insertBefore(n, posterBtn);   // under the tyre: above it, the note pushed the tyre down behind the tabs
   })();
 })();
