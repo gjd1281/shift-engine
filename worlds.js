@@ -45,7 +45,17 @@
       seg: { D: '#FFCB2E', N: '#6A3FD0', O: '#2F9C72', T: '#FF4D5E', P: '#3FB7C9' },
       say: { work: function (n) { return { n: n, a: s(n, 'sleep till', 'sleeps till'), b: 'you\u2019re safe' }; }, home: function (n) { return n > 1 ? { n: n, a: 'days left', b: 'of peace' } : { n: '', a: 'Last day', b: 'of peace' }; }, out: { a: 'Don\u2019t', b: 'look back' }, back: { a: 'It knows', b: 'you\u2019re back' } } }
   };
-  var ORDER = ['pit', 'space', 'monster'], WORD = { D: 'Day shift', N: 'Night shift', O: 'Home', T: 'Travel day', P: 'PJ day' };
+  // 23 Dec 2026, Gavin: "I need a few more options … Camp life!!" (pictures in scenes2.js)
+  MODES.camp = { name: 'Camp Life', title: ['Camp', 'Life'], font: 'Camp Display', num: 112, big: 45, tag: 'Nobody touches the sauce.',
+    seg: { D: '#F3B63A', N: '#2E6FA3', O: '#3E9A6A', T: '#D9402F', P: '#B8679F' },
+    say: { work: function (n) { return { n: n, a: s(n, 'sleep till', 'sleeps till'), b: 'my own bed' }; }, home: function (n) { return n > 1 ? { n: n, a: 'days left', b: 'at home' } : { n: '', a: 'Last day', b: 'at home' }; }, out: { a: 'Heading', b: 'home' }, back: { a: 'Back to', b: 'camp' } } };
+  MODES.waste = { name: 'Wasteland', title: ['The long', 'red road'], font: 'Waste Display', num: 104, big: 42, tag: 'Fuel is low. Smoko is sacred.',
+    seg: { D: '#F2A03A', N: '#5B4A8C', O: '#4F9440', T: '#C4402A', P: '#8A7A5E' },
+    say: { work: function (n) { return { n: n, a: s(n, 'sleep till', 'sleeps till'), b: 'green grass' }; }, home: function (n) { return n > 1 ? { n: n, a: 'days of', b: 'green grass' } : { n: '', a: 'Last day', b: 'at home' }; }, out: { a: 'Ride', b: 'for home' }, back: { a: 'Back into', b: 'the dust' } } };
+  MODES.west = { name: 'Outback Western', title: ['High noon', 'at smoko'], font: 'West Display', num: 92, big: 33, tag: 'This crib room ain\u2019t big enough for the both of us.',
+    seg: { D: '#E9A93C', N: '#3C5E9E', O: '#74893A', T: '#C44E2E', P: '#A06A9A' },
+    say: { work: function (n) { return { n: n, a: s(n, 'sleep till', 'sleeps till'), b: 'I ride home' }; }, home: function (n) { return n > 1 ? { n: n, a: 'days left', b: 'at the ranch' } : { n: '', a: 'Last day', b: 'at the ranch' }; }, out: { a: 'Into the', b: 'sunset' }, back: { a: 'Saddle', b: 'up' } } };
+  var ORDER = ['pit', 'camp', 'monster', 'space', 'waste', 'west'], WORD = { D: 'Day shift', N: 'Night shift', O: 'Home', T: 'Travel day', P: 'PJ day' };
   var mode = read(KEY); if (mode !== 'classic' && !MODES[mode]) mode = 'pit';
 
   /* ==========================================================================
@@ -78,6 +88,10 @@
     'body.w-pit{' + vars({ bg: '#1B1613', bg2: '#1B1613', glow: '#1B1613', surface: '#26201C', 'surface-2': '#312924', line: '#4C3F37', text: '#F8F1E6', muted: '#C2B1A2', ink: '#1B1206', day: '#F6B62A', day2: '#F0932B', night: '#6BA6EC', night2: '#2F62B8', off: '#3D8F5A', home: '#74D48C', travel: '#F0603A', pj: '#A583D6' }) + '}',
     'body.w-space{' + vars({ bg: '#140F26', bg2: '#140F26', glow: '#140F26', surface: '#1E1838', 'surface-2': '#292048', line: '#43396E', text: '#F3F0FF', muted: '#B3ABD6', ink: '#1C0D12', day: '#FF9E6B', day2: '#FF7E5B', night: '#8F9BFF', night2: '#5B6CF0', off: '#1F8FB3', home: '#62D6F3', travel: '#D65DB1', pj: '#9A7BF0' }) + '}',
     'body.w-monster{' + vars({ bg: '#1D0F24', bg2: '#1D0F24', glow: '#1D0F24', surface: '#2B1935', 'surface-2': '#382143', line: '#5B3869', text: '#FFF4DE', muted: '#D0B2D3', ink: '#260A2A', day: '#FFCB2E', day2: '#FF9A2E', night: '#A583F2', night2: '#6A3FD0', off: '#2F9C72', home: '#5FDDA6', travel: '#FF4D5E', pj: '#3FB7C9' }) + '}',
+    '@font-face{font-family:"Camp Display";src:url(fonts/camp.woff2) format("woff2");font-display:swap}@font-face{font-family:"Waste Display";src:url(fonts/waste.woff2) format("woff2");font-display:swap}@font-face{font-family:"West Display";src:url(fonts/west.woff2) format("woff2");font-display:swap}',
+    'body.w-camp{' + vars({ bg: '#132320', bg2: '#132320', glow: '#132320', surface: '#1B302C', 'surface-2': '#243D38', line: '#3A5A53', text: '#FFF6E2', muted: '#B2CBC2', ink: '#24140C', day: '#F3B63A', day2: '#F08F3A', night: '#6FB2E6', night2: '#2E6FA3', off: '#3E9A6A', home: '#7BDCA4', travel: '#D9402F', pj: '#C77BB0' }) + '}',
+    'body.w-waste{' + vars({ bg: '#1F120C', bg2: '#1F120C', glow: '#1F120C', surface: '#2C1B12', 'surface-2': '#392418', line: '#5A3A28', text: '#FFF0D9', muted: '#D0AE92', ink: '#240F07', day: '#F2A03A', day2: '#E36F2A', night: '#A592E6', night2: '#5B4A8C', off: '#4F9440', home: '#9BD86F', travel: '#D8553A', pj: '#B5A17E' }) + '}',
+    'body.w-west{' + vars({ bg: '#20130F', bg2: '#20130F', glow: '#20130F', surface: '#2E1D17', 'surface-2': '#3B271F', line: '#5E4133', text: '#FFF2DB', muted: '#D2B49A', ink: '#26110B', day: '#E9A93C', day2: '#D97F33', night: '#86A8EA', night2: '#3C5E9E', off: '#74893A', home: '#BCD468', travel: '#D8613C', pj: '#C48FBE' }) + '}',
     'body.world{background:var(--bg);--ink-sky:#fff;padding-bottom:calc(92px + env(safe-area-inset-bottom))}',
     'body.world .wrap{position:relative;z-index:1}',
     // the painted scene: full width, behind everything, shorter on the other tabs
@@ -86,7 +100,7 @@
     // top line sits on the sky
     'body.world header{padding:calc(16px + env(safe-area-inset-top)) 0 0;margin:0;min-height:calc(60px + env(safe-area-inset-top))}body.world:not(.on-roster) header{margin-bottom:32px}',
     'body.world .brandTop{display:none}body.world .brandBot{margin:0;font:400 20px/1 var(--disp);letter-spacing:0;background:none;color:var(--ink-sky);-webkit-text-fill-color:var(--ink-sky);transition:color .3s}',
-    'body.w-pit .brandBot{font-weight:900!important;font-size:27px!important}body.w-space .brandBot{font-size:15px!important}',
+    'body.w-pit .brandBot{font-weight:900!important;font-size:27px!important}body.w-space .brandBot{font-size:15px!important}body.w-camp .brandBot{font-size:23px!important}@media(max-width:374px){body.world .brandBot{font-size:16px!important}body.w-pit .brandBot{font-size:22px!important}body.w-space .brandBot{font-size:11.5px!important}}',
     'body.world .viewBanner{background:var(--surface);color:var(--text);border:0;border-radius:14px;margin:8px 0 12px}html.world{scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}',
     'body.world #hellFrame,body.world #bossFrame{height:calc(100dvh - 236px)!important;min-height:420px!important}',   // room for the bottom tabs
     '.wd-top{display:none;gap:8px}body.world .wd-top{display:flex}',
@@ -101,7 +115,7 @@
     'body.world .ring text{font-family:Archivo,system-ui,sans-serif;font-weight:700;font-size:9.4px;fill:#EFE8DC}body.world .ring text.now{fill:var(--day);font-weight:800}body.world .ring text.seglab{font-size:12.5px;font-weight:800;fill:#fff}',
     'body.world .core .kicker,body.world .core .sub{font:600 13px/1.25 Archivo,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#CFC6BC}body.world .core .big{font-family:var(--disp);font-size:var(--corebig);line-height:1;margin:5px 0 4px}body.w-pit .core .big{font-weight:900}body.world .core{padding:0 88px}body.world .core.hasPhoto .big{font-size:calc(var(--corebig)*.58)}',
     'body.world #wsBar{min-height:52px!important;margin:16px 0 0!important;display:flex;align-items:center;justify-content:center}body.world #wsBar span{font-size:15px!important;color:#F4E9DC!important}body.world #wsToday{min-height:44px;background:rgba(20,14,16,.78)!important;border-color:transparent!important;color:#fff!important;font-size:15px!important;padding:0 18px!important}',
-    '.wd-poster{display:none}body.world .wd-poster{display:block;width:100%;min-height:56px;margin:14px 0 4px;border:0;border-radius:12px;background:var(--day);color:var(--ink);font:900 24px/1 var(--disp);cursor:pointer}body.w-space .wd-poster{font-size:15px;font-weight:400}body.w-monster .wd-poster{font-size:19px;font-weight:400}',
+    '.wd-poster{display:none}body.world .wd-poster{display:block;width:100%;min-height:56px;margin:14px 0 4px;border:0;border-radius:12px;background:var(--day);color:var(--ink);font:900 24px/1 var(--disp);cursor:pointer}body.w-space .wd-poster{font-size:15px;font-weight:400}body.w-monster .wd-poster,body.w-west .wd-poster{font-size:19px;font-weight:400}body.w-camp .wd-poster,body.w-waste .wd-poster{font-weight:400}',
     // tabs along the bottom
     'body.world nav#mainNav{position:fixed;z-index:50;left:0;right:0;bottom:0;margin:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line);border-radius:0;background:var(--surface);max-width:none;justify-content:center;grid-template-columns:repeat(6,minmax(0,80px))}',
     'body.world nav#mainNav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;padding:0;border:0;border-radius:12px;font:600 12px/1 Archivo,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--muted)}body.world nav#mainNav button[aria-selected=true]{background:var(--day);color:var(--ink);box-shadow:none}',
@@ -114,11 +128,11 @@
     // mode picker and poster sheet
     '.wd-sheet{position:fixed;inset:0;z-index:9990;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,5,8,.72)}.wd-in{width:100%;max-width:480px;max-height:94vh;overflow:auto;padding:18px 18px calc(20px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:var(--surface);color:var(--text)}',
     '.wd-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}.wd-bar h3{margin:0;font:800 21px/1.1 Archivo,system-ui,sans-serif}.wd-b{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:700 15px/1.1 Archivo,system-ui,sans-serif;cursor:pointer}.wd-b.go{border:0;background:var(--day);color:var(--ink)}',
-    '.wd-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.wd-modes button{padding:0;border:3px solid transparent;border-radius:12px;overflow:hidden;background:var(--surface-2);color:var(--text);cursor:pointer;font:700 13px/1.2 Archivo,system-ui,sans-serif}.wd-modes button[aria-pressed=true]{border-color:var(--day)}.wd-modes canvas{display:block;width:100%}.wd-modes span{display:block;padding:9px 4px}',
+    '.wd-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.wd-modes button{padding:0;border:3px solid transparent;border-radius:12px;overflow:hidden;background:var(--surface-2);color:var(--text);cursor:pointer;font:700 13px/1.2 Archivo,system-ui,sans-serif}.wd-modes button[aria-pressed=true]{border-color:var(--day)}.wd-modes canvas{display:block;width:100%}.wd-modes span{display:block;padding:9px 3px;min-height:49px;display:grid;place-items:center}',
     '.wd-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.wd-row>*{flex:1 1 140px}.wd-ck{display:flex;align-items:center;gap:10px;min-height:46px;font:600 15px/1.2 Archivo,system-ui,sans-serif}.wd-ck input{width:22px;height:22px;accent-color:var(--day);flex:none}',
     '.wd-pic{display:block;width:100%;max-width:330px;margin:0 auto;border-radius:10px;-webkit-touch-callout:default}.wd-field{display:block;margin-top:14px;font:600 15px/1.3 Archivo,system-ui,sans-serif}.wd-field input{display:block;width:100%;min-height:46px;margin-top:6px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:600 16px/1 Archivo,system-ui,sans-serif}.wd-tip{margin:12px 0 0;font:500 14px/1.45 Archivo,system-ui,sans-serif;color:var(--muted)}',
     '.wd-top button:focus-visible,.wd-poster:focus-visible,.wd-sheet button:focus-visible{outline:3px solid var(--night);outline-offset:2px}',
-    '@media(max-width:350px){body.world .wd-ab{font-size:.86em}body.world .wd-top button,body.world #editBtn{padding:0 11px}}'
+    '@media(max-width:389px){.wd-top{gap:5px}body.world .wd-top button,body.world #editBtn{padding:0 11px}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -265,7 +279,7 @@
     var on = m !== 'classic'; ORDER.forEach(function (k) { body.classList.toggle('w-' + k, k === m); }); body.classList.toggle('world', on); document.documentElement.classList.toggle('world', on);
     window.seTyre = on ? tyre : null; still = {}; L = null; was = null; now = null; fade = 1;
     if (on) {
-      body.style.setProperty('--disp', '"' + MODES[m].font + '",Impact,sans-serif'); body.style.setProperty('--corebig', { pit: '58px', space: '25px', monster: '34px' }[m]);
+      body.style.setProperty('--disp', '"' + MODES[m].font + '",Impact,sans-serif'); body.style.setProperty('--corebig', { pit: '58px', space: '25px', monster: '34px', camp: '46px', waste: '40px', west: '32px' }[m]);
       if (document.fonts) Promise.all([document.fonts.load('900 40px "' + MODES[m].font + '"'), document.fonts.load('900 13px "Pit Display"')]).then(function () { still = {}; size(); show(showing); });   // road signs use Pit Display
     }
     var hint = document.querySelector('#wsBar span'); if (hint) hint.textContent = '↻ Spin the ' + (on ? 'tyre' : 'wheel') + ' to look ahead';
@@ -321,11 +335,11 @@
       var R = 342, ty = 772, l = frameOf(W, 1212, ty, R, 372); x.fillStyle = S.worlds[mode].bg; x.fillRect(0, 0, W, H); S.paint(x, mode, t, l); S.live(x, mode, t, l, 2.35); S.tyre(x, W / 2, ty, R, cycle(), M.seg);
       x.fillStyle = S.worlds[mode].bg; x.fillRect(0, 1210, W, H - 1210);
       // headline: the countdown itself
-      var y = 58, one = (st.n === '' ? '' : st.n + ' ') + st.a; x.textAlign = 'center'; x.textBaseline = 'top'; lettering(x, mode, [one, st.b], W / 2, y, 960, mode === 'pit' ? 152 : mode === 'space' ? 92 : 122, ink);
+      var y = 58, one = (st.n === '' ? '' : st.n + ' ') + st.a; x.textAlign = 'center'; x.textBaseline = 'top'; lettering(x, mode, [one, st.b], W / 2, y, 960, { pit: 152, space: 92, monster: 122, camp: 140, waste: 124, west: 112 }[mode], ink);
       // hub: photo if they asked for it, otherwise today's shift
       x.save(); x.beginPath(); x.arc(W / 2, ty, R * .44, 0, 7); x.clip();
       if (photo) { var z = Math.min(photo.naturalWidth, photo.naturalHeight); x.drawImage(photo, (photo.naturalWidth - z) / 2, (photo.naturalHeight - z) / 2, z, z, W / 2 - R * .44, ty - R * .44, R * .88, R * .88); }
-      x.restore(); if (!photo) lettering(x, mode, WORD[t].split(' ')[1] ? WORD[t].split(' ') : [WORD[t]], W / 2, ty - (WORD[t].split(' ')[1] ? (mode === 'pit' ? 88 : 54) : (mode === 'pit' ? 50 : 30)), 250, mode === 'pit' ? 92 : 54, { D: M.seg.D, N: '#A9C4FF', O: '#7BE09A', T: '#FF8A6B', P: '#CDB4FF' }[t]);
+      x.restore(); if (!photo) lettering(x, mode, WORD[t].split(' ')[1] ? WORD[t].split(' ') : [WORD[t]], W / 2, ty - (WORD[t].split(' ')[1] ? (mode === 'pit' ? 88 : 60) : (mode === 'pit' ? 50 : 34)), 250, mode === 'pit' ? 92 : mode === 'camp' ? 66 : 54, { D: M.seg.D, N: '#A9C4FF', O: '#7BE09A', T: '#FF8A6B', P: '#CDB4FF' }[t]);
       // billing block
       x.textAlign = 'center'; x.fillStyle = '#FFF6E8'; if (name) { x.font = '800 46px ' + F; x.fillText('Starring ' + name, W / 2, 1150, 980); }
       x.font = '600 35px ' + F; x.fillText(M.tag, W / 2, name ? 1214 : 1186, 980);
@@ -341,6 +355,7 @@
     function make() { poster(inp.value.trim(), ck && ck.checked ? ph : null, function (c) { img.src = c.toDataURL('image/jpeg', .92); c.toBlob(function (b) { blob = b; }, 'image/jpeg', .92); }); }
     inp.addEventListener('input', function () { clearTimeout(wait); wait = setTimeout(make, 350); }); make();
     go.addEventListener('click', function () {             // the share sheet must open straight from the tap
+      if (window.seSave && blob) { window.seSave(blob).then(function () { tip.textContent = 'Saved. Post it from there.'; }, function () { tip.textContent = 'Couldn\u2019t save it here. Hold your finger on the poster to save it, or take a screenshot.'; }); return; }   // private preview only
       var file = blob && window.File ? new File([blob], 'Shift Engine poster.jpg', { type: 'image/jpeg' }) : null;
       var data = file && navigator.canShare && navigator.canShare({ files: [file] }) ? { files: [file], text: 'When are you home? ' + URL_SHARE } : null;
       if (!data) { tip.textContent = 'This browser can\u2019t send it straight from here. Hold your finger on the poster, tap Save to Photos, then post it.'; return; }
@@ -348,5 +363,10 @@
     });
   });
 
+  // For talk.js: change mode, open the poster, turn the tyre to a day (within the wheel's own limits)
+  window.seWorlds = {
+    set: function (m) { if (m === 'classic' || MODES[m]) set(m); }, name: function (m) { return MODES[m] ? MODES[m].name : 'Classic'; },
+    poster: function () { posterBtn.click(); }, turnTo: function (k) { if (mode !== 'classic' && k >= -365 && k <= 730) { api.setOffset(k); if (api.repaint) api.repaint(); } }
+  };
   set(mode, true);
 })();

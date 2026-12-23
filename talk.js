@@ -1,0 +1,216 @@
+/* ============================================================================
+   talk.js — the Talk button: ask the app about your roster    (23 Dec 2026)
+   ----------------------------------------------------------------------------
+   WHY: Gavin, 23 Dec 2026: "talk mode with Jarvis", then "What about the talk
+        button?". The helper is called DUSTY, not Jarvis, because this app is
+        sold and that name belongs to a film character.
+   HOW IT WORKS
+     - answer(words) reads the question and works it out from THIS phone's
+       roster. No AI service, no cost, works with no signal once typed.
+     - The mic uses the phone's own speech-to-text (SpeechRecognition). Some
+       phones send that sound to Apple or Google to turn into words: the panel
+       says so. No mic, or not allowed? Typing works, and so does the mic key on
+       the phone's own keyboard.
+     - It talks back with the phone's own voice, with a switch to turn it off.
+   SAFETY: if the words sound like someone is struggling, it drops the jokes,
+     stays silent (rooms at camp have thin walls) and opens the help lines.
+   NEEDS: seRoster (index.html), seIsHome (hometools.js), seMates (mates.js),
+     seWorlds (worlds.js) for changing mode and making a poster.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var RO = window.seRoster; if (!RO) return;
+  var VOICE = 'ultimate-shift-engine.voice', $ = function (id) { return document.getElementById(id); };
+  function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+
+  /* ==========================================================================
+     1. DAYS
+     ========================================================================== */
+  function today() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function plus(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }                 // calendar days, daylight-saving safe
+  function gap(d) { return Math.round((d - today()) / 864e5); }
+  function kind(d) { return window.seIsHome && window.seIsHome(d) ? 'O' : RO.typeOn(d); }
+  function leave(d) { return kind(d) === 'O' && RO.typeOn(d) !== 'O'; }
+  function long(d) { var o = { weekday: 'long', day: 'numeric', month: 'long' }; if (d.getFullYear() !== today().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString('en-AU', o).replace(/,/g, ''); }
+  function next(test, from) { for (var i = from || 0; i < 800; i++) if (test(plus(today(), i))) return plus(today(), i); return null; }
+  function num(n, one) { return n + ' ' + one + (n === 1 ? '' : 's'); }
+  var ON = { D: 'on day shift', N: 'on night shift', P: 'on a PJ day', T: 'travelling', O: 'home' };
+
+  var MON = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' '), DAY = 'sun mon tue wed thu fri sat'.split(' ');
+  function easter(y) { var a = y % 19, b = Math.floor(y / 100), c = y % 100, d = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, e = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - d - c % 4) % 7, f = d + e - 7 * Math.floor((a + 11 * d + 22 * e) / 451) + 114; return new Date(y, Math.floor(f / 31) - 1, f % 31 + 1); }
+  function nth(y, m, wd, n) { var d = new Date(y, m, 1); return new Date(y, m, 1 + (wd - d.getDay() + 7) % 7 + (n - 1) * 7); }
+  function soon(make) { var y = today().getFullYear(), d = make(y); return d < today() ? make(y + 1) : d; }   // this year's, or next year's if it's gone
+  var NAMED = [                                             // Australian dates people ask about
+    [/christmas eve|xmas eve/, function (y) { return new Date(y, 11, 24); }], [/christmas|xmas/, function (y) { return new Date(y, 11, 25); }], [/boxing day/, function (y) { return new Date(y, 11, 26); }],
+    [/new year'?s? eve|nye/, function (y) { return new Date(y, 11, 31); }], [/new year/, function (y) { return new Date(y, 0, 1); }], [/australia day/, function (y) { return new Date(y, 0, 26); }],
+    [/valentine/, function (y) { return new Date(y, 1, 14); }], [/good friday/, function (y) { return plus(easter(y), -2); }], [/easter monday/, function (y) { return plus(easter(y), 1); }], [/easter/, easter],
+    [/anzac/, function (y) { return new Date(y, 3, 25); }], [/mother'?s'? day/, function (y) { return nth(y, 4, 0, 2); }], [/father'?s'? day/, function (y) { return nth(y, 8, 0, 1); }],
+    [/halloween/, function (y) { return new Date(y, 9, 31); }], [/melbourne cup|cup day/, function (y) { return nth(y, 10, 2, 1); }]
+  ];
+  // The day a question is about, or null
+  function when(q) {
+    var m, d, y, i; if (/day after tomorrow/.test(q)) return plus(today(), 2); if (/tomorrow/.test(q)) return plus(today(), 1); if (/\b(today|tonight|right now)\b/.test(q)) return today(); if (/yesterday/.test(q)) return plus(today(), -1);
+    y = (q.match(/\b(20\d\d)\b/) || [])[1];
+    for (i = 0; i < NAMED.length; i++) if (NAMED[i][0].test(q)) return y ? NAMED[i][1](+y) : soon(NAMED[i][1]);
+    var mo = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
+    if ((m = q.match(new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?(?: of)? ' + mo + '\\b'))) || (m = q.match(new RegExp('\\b' + mo + ' (?:the )?(\\d{1,2})(?:st|nd|rd|th)?\\b')))) {
+      var dd = +(isNaN(m[1]) ? m[2] : m[1]), mm = MON.indexOf(isNaN(m[1]) ? m[1] : m[2]); d = function (yy) { return new Date(yy, mm, dd); };
+      if (dd < 1 || dd > new Date(y ? +y : 2028, mm + 1, 0).getDate()) return null; return y ? d(+y) : soon(d);
+    }
+    if ((m = q.match(/\b(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?\b/)) && +m[2] <= 12 && +m[2] > 0 && +m[1] > 0 && +m[1] <= 31) { var yr = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : 0; return yr ? new Date(yr, m[2] - 1, +m[1]) : soon(function (yy) { return new Date(yy, m[2] - 1, +m[1]); }); }   // day first, Australian way
+    if ((m = q.match(/\bin (\d+|a|one|two|three|four|five|six) (day|week|month|sleep)/))) { var n = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 }[m[1]] || +m[1], t = today(); return m[2] === 'month' ? new Date(t.getFullYear(), t.getMonth() + n, t.getDate()) : plus(t, n * (m[2] === 'week' ? 7 : 1)); }
+    if ((m = q.match(/\bthe (\d{1,2})(?:st|nd|rd|th)\b/)) && +m[1] >= 1 && +m[1] <= 31) return next(function (x) { return x.getDate() === +m[1]; });
+    if ((m = q.match(/\b(next )?(sun|mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?)(?:day)?\b/))) { var w = DAY.indexOf(m[2].slice(0, 3)); d = next(function (x) { return x.getDay() === w; }, 1); return m[1] ? plus(d, 7) : d; }
+    return null;
+  }
+
+  /* ==========================================================================
+     2. ANSWERS. Returns { say: words, open: function to run, quiet: true = never read aloud }
+     ========================================================================== */
+  var JOKES = ['Why did the haul truck knock off early? It was wheely tyred.', 'What\u2019s a night shift operator\u2019s favourite date? The one with their pillow.', 'My crib lid\u2019s gone missing. I\u2019m not blaming the new starter, but he\u2019s got two.', 'The camp gym has a great machine. It does chips, chocolate and soft drink.', 'I asked the dozer how it was going. It said it was being pushed around.', 'How do you know someone works seven on, seven off? Don\u2019t worry, they\u2019ll tell you.'], joke = 0;
+  // Struggling themselves / worried about someone. Checked before anything else, and kept wide on purpose.
+  var DANGER = /suicid|kill (my|him|her|them)sel|killing (my|him|her|them)sel|end(ing)? (it all|my life|his life|her life|their life)|(take|taking) (my|his|her|their) own life|(wants?|wanting|wanna|wish(es)?|going) (to )?(die|be dead)|wish i was(n'?t| not| dead)|better off (dead|without me)|(do|does|did)(n'?t| not) want to (be here|be alive|live|wake up)|no (reason|point) (to |in )?(live|living|going on|being here|anymore)|self.?harm|hurt(ing)? myself|can'?t go on\b/;
+  var TOUGH = /can'?t (cope|do this|take (it|this|much)|keep (doing|going))|not (ok|okay|coping|doing (so |too )?(good|well|great))|n'?t (ok|okay|coping)\b|struggl|depress|anxi|panic|hopeless|worthless|lonely|so alone|miserable|hate my (life|job)|doing it tough|burn(t|ed) out|breaking down|falling apart|mental health|help ?line|lifeline|beyond blue|need (some )?help\b|need (to talk|someone)|talk to someone|feel(ing)? (really |so |pretty )?(low|down|sad|shit|crap|terrible|awful|empty|numb)/;
+  // Whose trouble is it? Someone can mention a mate or partner and still be talking about themselves.
+  var SELFD = /(kill|hurt|harm)(ing)? myself|(end|take|taking|ending) my (own )?life|\bi('?m| am|'?ve been| have been)? ?(just |really |only )?(want|wanna|wish|going|feel like|thinking|suicidal|can'?t go on|don'?t want to (be here|live|wake up))\b.{0,24}(die|dying|dead|suicid|end it|be here|live\b|wake up)?/;
+  var SELFT = /\bi('?m| am|'?ve been| have been| feel| felt| can'?t| cannot)\b.{0,30}(struggl|depress|anxi|not ok|not coping|cope|lonely|alone|low\b|down\b|sad\b|empty|numb|hopeless|worthless|miserable|go on\b|do this|take (it|this|much))/;
+  var WORRY = /(worried|concerned|worry|worrying) (about|that|my|for)\b|look out for|help a mate|check on/;
+  var PERSON = /\b(my|a|our) (best |good |old )?(mate|friend|wife|husband|partner|missus|girlfriend|boyfriend|son|daughter|brother|sister|roomie|roommate|workmate|supervisor|dad|mum|kid|crew)\b|\b(he|she|they|him|her|them)('?s|'?re)?\b/;
+  function whose(q) {                                       // 'me', 'mate' or '' when nothing sounds wrong
+    var d = DANGER.test(q), t = TOUGH.test(q);
+    if (d && SELFD.test(q)) return 'me'; if (WORRY.test(q)) return 'mate'; if (SELFT.test(q)) return 'me';
+    if ((d || t || /not (himself|herself|right)|gone quiet|really quiet/.test(q)) && PERSON.test(q)) return 'mate'; return d || t ? 'me' : '';
+  }
+  function mates(v) { return function () { if (window.seMates) window.seMates.open(v); }; }
+
+  function weekend(sat) {
+    var a = kind(sat), b = kind(plus(sat, 1)), n = long(sat) + ' and ' + long(plus(sat, 1)).split(' ')[0]; if (a === 'O' && b === 'O') return 'Yes. You\u2019re home both days, ' + n + '.';
+    if (a === 'O' || b === 'O') return 'Half of it. You\u2019re ' + ON[a] + ' ' + long(sat) + ' and ' + ON[b] + ' on the Sunday.'; return 'No. You\u2019re ' + (a === b ? ON[a] : ON[a] + ' then ' + ON[b]) + ', ' + n + '.';
+  }
+  function nextHome() {
+    if (kind(today()) === 'O') { var e = next(function (d) { return kind(d) !== 'O'; }, 1); if (e && gap(e) === 1) return 'Today\u2019s your last day home. You\u2019re ' + ON[kind(e)] + ' tomorrow, ' + long(e) + '.'; return e ? 'You\u2019re home now. You\u2019ve got till ' + long(plus(e, -1)) + ', then you\u2019re ' + ON[kind(e)] + ' ' + long(e) + '.' : 'You\u2019re home, and I can\u2019t see any shifts coming up.'; }
+    var d = next(function (x) { return kind(x) === 'O'; }, 1); return d ? num(gap(d), 'sleep') + '. Your first day home is ' + long(d) + '.' : 'I can\u2019t see any days home on this roster.';
+  }
+  function saved() { try { return JSON.parse(read('ultimate-shift-engine.v1') || '{}'); } catch (e) { return {}; } }
+
+  // On a roster someone shared with you, talk about them, not you
+  function answer(words) {
+    var a = reply(words); if (!a.quiet && document.body.classList.contains('viewmode')) a.say = theirs(a.say); return a;
+  }
+  function theirs(t) { return t.replace(/You\u2019re/g, 'They\u2019re').replace(/you\u2019re/g, 'they\u2019re').replace(/You\u2019ve/g, 'They\u2019ve').replace(/You were/g, 'They were').replace(/\bYour\b/g, 'Their').replace(/\byour\b/g, 'their'); }
+  function reply(words) {
+    var q = ' ' + String(words || '').toLowerCase().replace(/[\u2018\u2019]/g, '\'').replace(/[?!,]/g, ' ').replace(/\s+/g, ' ').trim() + ' ', d, m, x, p;
+    if (!q.trim()) return { say: 'Ask me when you\u2019re home, or when your next night shift is.' };
+
+    /* --- people first --- */
+    m = whose(q);
+    if (m === 'mate') return { say: 'Good on you for looking out for them. Here\u2019s how to start, and who to ring. If they\u2019re in danger, call 000 and stay with them.', open: mates('mate'), quiet: true };
+    if (m && DANGER.test(q)) return { say: 'I\u2019m glad you said that. I\u2019m only an app, and you deserve a real person right now. Call 000 if you\u2019re in danger, or Lifeline on 13 11 14. Tell someone near you too, and ask them to stay with you.', open: mates('me'), quiet: true };
+    if (m) return { say: 'That sounds rough, and I\u2019m glad you said it. I\u2019m only an app, so here are real people you can talk to at any hour. MATES know this work: 1300 642 111.', open: mates('me'), quiet: true };
+
+    /* --- things to do --- */
+    var world = window.seWorlds; m = q.match(/\b(camp|sauce|space|monster|goanna|pit|waste ?land|western|cowboy|classic)\b/);
+    if (world && m && /\b(mode|change|switch|go|put|make it|show me|give me|movie|look)\b/.test(q)) { x = { sauce: 'camp', goanna: 'monster', wasteland: 'waste', 'waste land': 'waste', western: 'west', cowboy: 'west' }[m[1]] || m[1]; return { say: 'Done. ' + (x === 'classic' ? 'Back to the classic look.' : world.name(x) + ' it is.'), open: function () { world.set(x); } }; }
+    if (/\bposter\b/.test(q) && world) return { say: 'Lights, camera, smoko. Here\u2019s your poster.', open: world.poster };
+
+    /* --- pay, tickets, weather --- */
+    if (/\b(pay|paid|earn|money|wage|gross|make this)\b/.test(q)) {
+      p = $('cycleAmt'); x = p ? p.textContent.trim() : ''; if (!+(($('rate') || {}).value || 0)) return { say: 'Put your hourly rate in on the Pay tab and I can tell you.', open: tab('pay') };
+      return { say: 'About ' + x + ' before tax for a full cycle: ' + ($('cycleNote') ? $('cycleNote').textContent.replace(/ \u00b7 /g, ', ') : '') + '. That\u2019s an estimate off the rate you put in, so check it against your payslip.', quiet: true };
+    }
+    if (/\b(medical|ticket|licen[cs]e|induction|first aid|cpr|expir)/.test(q)) {
+      x = (saved().tickets || []).filter(function (t) { return t && t.d; }).map(function (t) { var a = t.d.split('-').map(Number); return { n: t.n, d: new Date(a[0], a[1] - 1, a[2]) }; }).sort(function (a, b) { return a.d - b.d; });
+      m = x.filter(function (t) { return t.n.toLowerCase().split(/\W+/).some(function (w) { return w.length > 2 && q.indexOf(w) > -1; }); }); if (m.length) x = m;
+      if (!x.length) return { say: 'I haven\u2019t got a date for that. Add it on the Skills tab and I\u2019ll count it down.', open: tab('skills') };
+      return { say: x.slice(0, 3).map(function (t) { var g = gap(t.d); return t.n + (g < 0 ? ' ran out ' + num(-g, 'day') + ' ago.' : g === 0 ? ' runs out today.' : ' runs out ' + long(t.d) + ', ' + num(g, 'day') + ' away.'); }).join(' ') };
+    }
+    if (/\b(weather|rain|hot|storm|temperature|umbrella)\b/.test(q)) { p = document.querySelector('.wx-line'); return { say: p && p.textContent ? p.textContent : 'Pick your town on the weather card under the wheel, then ask me again.' }; }
+
+    /* --- roster --- */
+    if (/\bhow many\b.*\b(shift|night|day shift|swing|cycle)/.test(q) && !/sleep|till|until|off\b|home/.test(q)) { p = RO.get().pattern.split(''); x = function (k) { return p.filter(function (c) { return c === k; }).length; }; return { say: num(x('D') + x('N'), 'shift') + ' in your ' + p.length + '-day cycle: ' + num(x('D'), 'day shift') + ' and ' + num(x('N'), 'night shift') + '.' }; }
+    if (/\bnext\b.*\bweekend\b.*\b(home|off)|\bweekend\b.*\bnext\b.*\b(home|off)|when.*weekend.*(home|off)|when.*(home|off).*weekend/.test(q) && !/\bam i\b|\bwill i\b/.test(q)) { d = next(function (z) { return z.getDay() === 6 && kind(z) === 'O' && kind(plus(z, 1)) === 'O'; }); return { say: d ? 'Your next full weekend home is ' + long(d) + '.' : 'I can\u2019t see a full weekend home on this roster.' }; }
+    if (/\bweekend\b/.test(q)) { d = when(q.replace(/\b(this|next|the)? ?weekend\b/, ' ')); if (d) d = next(function (z) { return z.getDay() === 6; }, gap(d) - (d.getDay() === 0 ? 1 : 0)) || d; else { var t0 = today(); d = t0.getDay() === 0 ? plus(t0, -1) : next(function (z) { return z.getDay() === 6; }); if (/next weekend/.test(q)) d = plus(d, 7); } return { say: weekend(d), day: d }; }
+    if ((m = q.match(/\b(night|day) ?shift|\bnights\b|\bnext (night|day)s?\b/)) && /\b(next|when|first|start|back on)\b/.test(q)) { x = /night/.test(m[0]) ? 'N' : 'D'; d = next(function (z) { return kind(z) === x; }, kind(today()) === x && /next/.test(q) ? 1 : 0); return { say: d ? 'Your next ' + (x === 'N' ? 'night' : 'day') + ' shift is ' + long(d) + (gap(d) ? ', in ' + num(gap(d), 'day') : ', today') + '.' : 'There are no ' + (x === 'N' ? 'night' : 'day') + ' shifts on this roster.', day: d }; }
+    if (/\b(back (at|to|on)|go back|start work|start back|next (shift|swing)|return to work|fly (in|out)|drive (in|up|out)|travel day)\b/.test(q)) { x = /travel|fly|drive/.test(q) ? 'T' : ''; d = next(function (z) { var k = kind(z); return x ? k === 'T' : k === 'D' || k === 'N'; }, 0); return { say: d ? (x ? 'Your next travel day is ' : 'Your next shift is ') + long(d) + (x ? '' : ', ' + (kind(d) === 'N' ? 'nights' : 'days')) + '.' : 'I can\u2019t see one coming up on this roster.', day: d }; }
+    d = when(q);
+    if (d) {
+      x = kind(d); var past = gap(d) < 0, is = gap(d) === 0, they = leave(d) ? 'on leave' : ON[x], lead = /\b(home|off|free|there|around|make it)\b/.test(q) ? (x === 'O' ? 'Yes. ' : 'No. ') : '';
+      m = lead + (is ? 'You\u2019re ' : past ? 'You were ' : 'You\u2019re ') + they + (is ? ' today' : ' ' + long(d)) + '.';
+      if (x !== 'O' && !past) { p = next(function (z) { return kind(z) === 'O'; }, gap(d)); if (p) m += ' First day home after that is ' + long(p) + '.'; } return { say: m, day: d };
+    }
+    if (/\b(sleeps?|home|days off|how long|knock ?off|finish)\b/.test(q)) return { say: nextHome() };
+    if (/\b(what am i|which shift|what shift|am i (on|working)|working)\b/.test(q)) return { say: 'You\u2019re ' + (leave(today()) ? 'on leave' : ON[kind(today())]) + ' today.' };
+
+    /* --- small talk --- */
+    if (/\b(joke|funny|laugh|bored)\b/.test(q)) return { say: JOKES[joke++ % JOKES.length] };
+    if (/\b(your name|who are you|jarvis|dusty)\b/.test(q)) return { say: 'I\u2019m Dusty. I know your roster back to front. Ask me when you\u2019re home.' };
+    if (/\b(thanks|thank you|cheers|legend|good on)\b/.test(q)) return { say: 'No worries.' };
+    if (/\b(hello|hey|hi|g'? ?day|morning|evening)\b/.test(q)) return { say: 'G\u2019day. ' + nextHome() };
+    return { say: 'I didn\u2019t catch that. Try \u201cAm I home on the 14th of February?\u201d or \u201cWhen\u2019s my next night shift?\u201d' };
+  }
+  function tab(n) { return function () { var b = document.querySelector('[data-tab="' + n + '"]'); if (b) b.click(); shut(); }; }
+
+  /* ==========================================================================
+     3. THE PANEL
+     ========================================================================== */
+  document.head.appendChild(el('style', '', [
+    '.tk-o{position:fixed;inset:0;z-index:9995;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,5,8,.72)}.tk{display:flex;flex-direction:column;width:100%;max-width:480px;height:min(620px,88dvh);padding:16px 16px calc(14px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:var(--surface);color:var(--text);font:500 16px/1.45 Archivo,system-ui,sans-serif}',
+    '.tk-h{display:flex;align-items:center;gap:10px}.tk-h h3{margin:0;flex:1;font:800 21px/1.1 Archivo,system-ui,sans-serif}.tk button{font-family:inherit;cursor:pointer}.tk-b{min-height:46px;padding:0 15px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--text);font-size:15px;font-weight:700}',
+    '.tk-log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:14px 0}.tk-log p{margin:0;max-width:88%;padding:11px 14px;border-radius:16px;overflow-wrap:anywhere}.tk-log .d{align-self:flex-start;background:var(--surface-2);border-bottom-left-radius:4px}.tk-log .y{align-self:flex-end;background:var(--day);color:var(--ink);font-weight:600;border-bottom-right-radius:4px}.tk-log .d:last-child{font-size:18px}',
+    '.tk-c{display:flex;gap:8px;overflow-x:auto;padding:0 0 12px;flex:none;-webkit-overflow-scrolling:touch}.tk-c button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--text);font-size:15px;font-weight:600}',
+    '.tk-f{display:flex;gap:8px;flex:none}.tk-f input{flex:1;min-width:0;min-height:52px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);font:500 16px/1 Archivo,system-ui,sans-serif}.tk-mic{flex:none;width:52px;height:52px;border:0;border-radius:50%;background:var(--day);color:var(--ink);display:grid;place-items:center}.tk-mic svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.tk-mic.on{background:#D93A2B;color:#fff}',
+    '@media(prefers-reduced-motion:no-preference){.tk-mic.on{animation:tkp 1.1s ease-in-out infinite}}@keyframes tkp{50%{box-shadow:0 0 0 9px rgba(217,58,43,.28)}}.tk-n{margin:9px 0 0;font-size:13px;line-height:1.4;color:var(--muted);flex:none}.tk :focus-visible{outline:3px solid var(--night);outline-offset:2px}'
+  ].join('')));
+  var MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3M9 21h6"/></svg>', GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.500 6l6 6-6 6"/></svg>';
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, noMic = !SR, o = null, rec = null, parts = {};
+
+  function shut() { stop(); hush(); if (o) { o.remove(); o = null; } }
+  function hush() { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* no voice on this phone */ } }
+  function speak(t) {
+    if (read(VOICE) === '0' || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return; hush();
+    var u = new SpeechSynthesisUtterance(t.replace(/[^\u0000-\u024f\u2018-\u201d$]/g, ' ')), v = speechSynthesis.getVoices().filter(function (x) { return /en[-_]AU/i.test(x.lang); })[0]; u.lang = 'en-AU'; if (v) u.voice = v; u.rate = 1; try { speechSynthesis.speak(u); } catch (e) { /* stays on screen */ }
+  }
+  function line(who, t) { var p = parts.log.appendChild(el('p', who, t)); parts.log.scrollTop = parts.log.scrollHeight; return p; }
+  function ask(t) {
+    t = String(t || '').trim(); if (!t) return; line('y', t); parts.inp.value = ''; swap();
+    var a = answer(t); line('d', a.say); if (!a.quiet) speak(a.say); else hush();
+    if (a.open) setTimeout(function () { a.open(); if (!a.quiet) shut(); }, a.quiet ? 1500 : 900);
+    else if (a.day && window.seWorlds) window.seWorlds.turnTo(gap(a.day));    // the tyre turns to the day being talked about
+  }
+  function stop() { if (rec) { var r = rec; rec = null; try { r.abort(); } catch (e) { /* already stopped */ } } if (parts.mic) { parts.mic.classList.remove('on'); swap(); } }
+  function listen() {
+    if (rec) { stop(); return; } hush();
+    try { if (read(VOICE) !== '0' && window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch (e) { /* no voice */ }   // iPhones only allow a voice that was started by a tap
+    var heard = '';
+    try { rec = new SR(); } catch (e) { sorry(); return; }
+    var me = rec; rec.lang = 'en-AU'; rec.interimResults = true; rec.maxAlternatives = 1; parts.mic.classList.add('on'); parts.mic.setAttribute('aria-label', 'Stop listening'); parts.inp.placeholder = 'Listening\u2026';
+    rec.onresult = function (e) { var t = '', done = false; for (var i = 0; i < e.results.length; i++) { t += e.results[i][0].transcript; done = e.results[i].isFinal; } heard = t; parts.inp.value = t; if (done) { stop(); ask(t); heard = ''; } };
+    rec.onerror = function (e) { if (rec !== me) return; stop(); if (/not-allowed|service|audio-capture|language/.test(e.error || '')) sorry(); else if (e.error === 'no-speech') line('d', 'I didn\u2019t hear anything. Have another go.'); };
+    rec.onend = function () { if (rec !== me) return; stop(); if (heard) ask(heard); };
+    try { rec.start(); } catch (e) { stop(); sorry(); }
+  }
+  function sorry() { noMic = true; swap(); line('d', 'I can\u2019t use the mic here. Tap the box below, then tap the mic on your phone\u2019s keyboard and talk.'); }
+  function swap() { if (!parts.mic) return; var send = noMic || parts.inp.value.trim(); if (!parts.mic.classList.contains('on')) { parts.mic.innerHTML = send ? GO : MIC; parts.mic.setAttribute('aria-label', send ? 'Send' : 'Talk'); parts.inp.placeholder = noMic ? 'Type, or use the keyboard mic' : 'Tap the mic, or type'; } }
+
+  function open() {
+    if (o) return; o = el('div', 'tk-o'); var b = o.appendChild(el('div', 'tk')), h = b.appendChild(el('div', 'tk-h')); b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-label', 'Ask Dusty');
+    h.appendChild(el('h3', '', 'Ask Dusty')); var v = h.appendChild(el('button', 'tk-b')), x = h.appendChild(el('button', 'tk-b', 'Close')); v.type = x.type = 'button';
+    function vl() { v.textContent = read(VOICE) === '0' ? 'Voice off' : 'Voice on'; } vl(); v.addEventListener('click', function () { write(VOICE, read(VOICE) === '0' ? '1' : '0'); vl(); hush(); }); x.addEventListener('click', shut);
+    o.addEventListener('click', function (e) { if (e.target === o) shut(); }); o.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
+    parts.log = b.appendChild(el('div', 'tk-log')); parts.log.setAttribute('aria-live', 'polite');
+    var c = b.appendChild(el('div', 'tk-c')); ['When am I home?', 'Am I home this weekend?', 'Next night shift?', 'Am I home at Easter?', 'Tell me a joke', 'I\u2019m worried about a mate'].forEach(function (t) { var k = c.appendChild(el('button', '', t)); k.type = 'button'; k.addEventListener('click', function () { ask(t); }); });
+    var f = b.appendChild(el('form', 'tk-f')); parts.inp = f.appendChild(el('input')); parts.inp.type = 'text'; parts.inp.autocomplete = 'off'; parts.inp.setAttribute('aria-label', 'Your question'); parts.inp.enterKeyHint = 'send'; parts.mic = f.appendChild(el('button', 'tk-mic')); parts.mic.type = 'button';
+    parts.inp.addEventListener('input', swap); f.addEventListener('submit', function (e) { e.preventDefault(); ask(parts.inp.value); });
+    parts.mic.addEventListener('click', function () { if (rec) { stop(); return; } if (parts.inp.value.trim()) ask(parts.inp.value); else if (noMic) parts.inp.focus(); else listen(); });
+    b.appendChild(el('p', 'tk-n', 'Answers come from the roster on this phone. When you use the mic, your phone turns speech into words, and some phones use Apple or Google to do it.'));
+    document.body.appendChild(o); swap(); line('d', answer('hello').say);
+  }
+  window.seTalk = { open: open, answer: answer };
+
+  /* ---------- the buttons: top of the screen in a mode, under the wheel in Classic ---------- */
+  var topbar = document.querySelector('.wd-top'), t1 = el('button', 'wd-talk', 'Talk'); t1.type = 'button'; t1.addEventListener('click', open); if (topbar) topbar.insertBefore(t1, topbar.firstChild);
+  var mb = document.querySelector('.mt-btn'), t2 = el('button', 'mt-btn tk-classic', 'Ask Dusty'); t2.type = 'button'; t2.addEventListener('click', open); if (mb) mb.parentNode.insertBefore(t2, mb);
+  document.head.appendChild(el('style', '', 'body.world .tk-classic{display:none}'));
+})();

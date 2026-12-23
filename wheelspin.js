@@ -68,6 +68,7 @@
     });
   }
   paintBar();
+  api.repaint = paintBar;                       // talk.js turns the wheel to a day, then refreshes this line
 
   /* ---- 2. Finger tracking --------------------------------------------------- */
   svg.style.touchAction = 'none';               // the ring owns the finger (see header)

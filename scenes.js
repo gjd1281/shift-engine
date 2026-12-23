@@ -186,7 +186,7 @@
   }
   function sign(c, x, y, s, word) {                                         // yellow diamond road sign
     c.save(); c.translate(x, y); c.scale(s, s); box(c, -1.6, -20, 3.2, 40, '#6A6A6E'); poly(c, [[0, -62], [22, -40], [0, -18], [-22, -40]], '#17171A'); poly(c, [[0, -59], [19, -40], [0, -21], [-19, -40]], '#FFC91F');
-    c.fillStyle = '#17171A'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 13px "Pit Display", Impact, sans-serif'; c.fillText(word[0], 0, -45); c.fillText(word[1], 0, -33); c.restore();
+    c.fillStyle = '#17171A'; c.textAlign = 'center'; c.textBaseline = 'middle'; word.forEach(function (w, i) { c.font = '900 ' + (w.length > 4 ? 11 : 13) + 'px "Pit Display", Impact, sans-serif'; c.fillText(w, 0, -45 + i * 12); }); c.restore();
   }
 
   /* ==========================================================================
@@ -354,6 +354,8 @@
     worlds: W,
     paint: function (c, world, type, L) { var w = W[world]; c.save(); w[type](c, L); c.restore(); },
     live: function (c, world, type, L, t) { c.save(); W[world].live(c, type, L, t); c.restore(); },
-    tyre: tyre
+    tyre: tyre,
+    // drawing kit, so more worlds can live in their own file (scenes2.js)
+    kit: { TAU: TAU, rng: rng, poly: poly, box: box, disc: disc, line: line, grad: grad, glow: glow, sky: sky, stars: stars, hills: hills, ground: ground, wall: wall, truck: truck, house: house, gum: gum, hoist: hoist, donga: donga, ute: ute, road: road, poles: poles, sign: sign, dashes: dashes }
   };
 })();
