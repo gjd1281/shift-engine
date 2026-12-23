@@ -100,7 +100,7 @@
     // top line sits on the sky
     'body.world header{padding:calc(16px + env(safe-area-inset-top)) 0 0;margin:0;min-height:calc(60px + env(safe-area-inset-top))}body.world:not(.on-roster) header{margin-bottom:32px}',
     'body.world .brandTop{display:none}body.world .brandBot{margin:0;font:400 20px/1 var(--disp);letter-spacing:0;background:none;color:var(--ink-sky);-webkit-text-fill-color:var(--ink-sky);transition:color .3s}',
-    'body.w-pit .brandBot{font-weight:900!important;font-size:27px!important}body.w-space .brandBot{font-size:15px!important}body.world .brandBot{white-space:nowrap}body.w-camp .brandBot{font-size:23px!important}body.w-monster .brandBot{font-size:17px!important}@media(max-width:374px){body.world .brandBot{font-size:16px!important}body.w-pit .brandBot{font-size:22px!important}body.w-space .brandBot{font-size:11.5px!important}}',
+    'body.w-pit .brandBot{font-weight:900!important;font-size:27px!important}body.w-space .brandBot{font-size:15px!important}body.world .brandBot{white-space:nowrap}body.w-camp .brandBot{font-size:23px!important}body.w-monster .brandBot{font-size:17px!important}@media(max-width:374px){body.world .brandBot{font-size:16px!important}body.w-pit .brandBot{font-size:22px!important}body.w-monster .brandBot{font-size:14px!important}body.w-space .brandBot{font-size:11.5px!important}}',
     'body.world .viewBanner{background:var(--surface);color:var(--text);border:0;border-radius:14px;margin:8px 0 12px}html.world{scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}',
     'body.world #hellFrame,body.world #bossFrame{height:calc(100dvh - 236px)!important;min-height:420px!important}',   // room for the bottom tabs
     '.wd-top{display:none;gap:8px}body.world .wd-top{display:flex}',
@@ -117,7 +117,7 @@
     'body.world #wsBar{min-height:52px!important;margin:16px 0 0!important;display:flex;align-items:center;justify-content:center}body.world #wsBar span{font-size:15px!important;color:#F4E9DC!important}body.world #wsToday{min-height:44px;background:rgba(20,14,16,.78)!important;border-color:transparent!important;color:#fff!important;font-size:15px!important;padding:0 18px!important}',
     '.wd-poster{display:none}body.world .wd-poster{display:block;width:100%;min-height:56px;margin:14px 0 4px;border:0;border-radius:12px;background:var(--day);color:var(--ink);font:900 24px/1 var(--disp);cursor:pointer}body.w-space .wd-poster{font-size:15px;font-weight:400}body.w-monster .wd-poster,body.w-west .wd-poster{font-size:19px;font-weight:400}body.w-camp .wd-poster,body.w-waste .wd-poster{font-weight:400}',
     // tabs along the bottom
-    'body.world nav#mainNav{position:fixed;z-index:50;left:0;right:0;bottom:0;margin:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line);border-radius:0;background:var(--surface);max-width:none;justify-content:center;grid-template-columns:repeat(6,minmax(0,80px))}',
+    'body.world nav#mainNav{position:fixed;z-index:50;left:0;right:0;bottom:0;margin:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line);border-radius:0;background:var(--surface);max-width:none;justify-content:center;grid-template-columns:repeat(7,minmax(0,72px))}',
     'body.world nav#mainNav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;padding:0;border:0;border-radius:12px;font:600 12px/1 Archivo,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--muted)}body.world nav#mainNav button[aria-selected=true]{background:var(--day);color:var(--ink);box-shadow:none}',
     'nav#mainNav svg{display:none}body.world nav#mainNav svg{display:block;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}',
     'body.world .gr-toast{bottom:calc(92px + env(safe-area-inset-bottom))}body.world h2{font:700 19px/1.2 Archivo,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--text)}',
@@ -187,6 +187,7 @@
     roster: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.4"/><path d="M12 3v5.6M12 15.4V21M3 12h5.6M15.4 12H21"/>',
     pay: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.4 12h.01M17.6 12h.01"/>',
     log: '<path d="M9 4 4 20M15 4l5 16M12 5v2.6M12 11v2.6M12 17v2.6"/>',
+    fit: '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',
     skills: '<path d="M4 17a8 8 0 0 1 16 0M2.6 17h18.8M9.6 9.4V6h4.8v3.4"/>',
     docs: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',
     crib: '<path d="M5 9h11v6.5A4.5 4.5 0 0 1 11.500 20h-2A4.500 4.500 0 0 1 5 15.500zM16 10.500h1.500a2.500 2.500 0 0 1 0 5H16M8.500 3v2.500M12.500 3v2.500"/>'

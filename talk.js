@@ -115,6 +115,11 @@
     if (world && m && /\b(mode|change|switch|go|put|make it|show me|give me|movie|look)\b/.test(q)) { x = { sauce: 'camp', goanna: 'monster', wasteland: 'waste', 'waste land': 'waste', western: 'west', cowboy: 'west' }[m[1]] || m[1]; return { say: 'Done. ' + (x === 'classic' ? 'Back to the classic look.' : world.name(x) + ' it is.'), open: function () { world.set(x); } }; }
     if (/\bposter\b/.test(q) && world) return { say: 'Lights, camera, smoko. Here\u2019s your poster.', open: world.poster };
 
+    /* --- gym and food --- */
+    var F = window.seFit;
+    if (F && /\b(gym|train(ing)?|work ?out|exercise|weights|lift|stretch)\b/.test(q)) { x = F.plan(); return { say: x.head + '. ' + x.words, open: function () { F.show('gym'); shut(); } }; }
+    if (F && /\b(eat|food|tucker|hungry|starving|dinner|lunch|breakfast|snack|crib|meal|diet|nutrition\w*)\b/.test(q)) { x = F.meal(); return { say: x[0] + ': ' + x[1].toLowerCase() + '. ' + x[2], open: function () { F.show('tucker'); shut(); } }; }
+
     /* --- pay, tickets, weather --- */
     if (/\b(pay|paid|earn|money|wage|gross|make this)\b/.test(q)) {
       p = $('cycleAmt'); x = p ? p.textContent.trim() : ''; if (!+(($('rate') || {}).value || 0)) return { say: 'Put your hourly rate in on the Pay tab and I can tell you.', open: tab('pay') };
@@ -176,7 +181,7 @@
   function ask(t) {
     t = String(t || '').trim(); if (!t) return; line('y', t); parts.inp.value = ''; swap();
     var a = answer(t); line('d', a.say); if (!a.quiet) speak(a.say); else hush();
-    if (a.open) setTimeout(function () { a.open(); if (!a.quiet) shut(); }, a.quiet ? 1500 : 900);
+    if (a.open) setTimeout(function () { a.open(); if (!a.quiet) shut(); }, a.quiet ? 1500 : Math.min(3200, 900 + a.say.length * 18));   // leave time to read it
     else if (a.day && window.seWorlds) window.seWorlds.turnTo(gap(a.day));    // the tyre turns to the day being talked about
   }
   function stop() { if (rec) { var r = rec; rec = null; try { r.abort(); } catch (e) { /* already stopped */ } } if (parts.mic) { parts.mic.classList.remove('on'); swap(); } }
@@ -200,7 +205,7 @@
     function vl() { v.textContent = read(VOICE) === '0' ? 'Voice off' : 'Voice on'; } vl(); v.addEventListener('click', function () { write(VOICE, read(VOICE) === '0' ? '1' : '0'); vl(); hush(); }); x.addEventListener('click', shut);
     o.addEventListener('click', function (e) { if (e.target === o) shut(); }); o.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
     parts.log = b.appendChild(el('div', 'tk-log')); parts.log.setAttribute('aria-live', 'polite');
-    var c = b.appendChild(el('div', 'tk-c')); ['When am I home?', 'Am I home this weekend?', 'Next night shift?', 'Am I home at Easter?', 'Tell me a joke', 'I\u2019m worried about a mate'].forEach(function (t) { var k = c.appendChild(el('button', '', t)); k.type = 'button'; k.addEventListener('click', function () { ask(t); }); });
+    var c = b.appendChild(el('div', 'tk-c')); ['When am I home?', 'Am I home this weekend?', 'Next night shift?', 'Am I home at Easter?', 'What should I eat?', 'Gym today?', 'Tell me a joke', 'I\u2019m worried about a mate'].forEach(function (t) { var k = c.appendChild(el('button', '', t)); k.type = 'button'; k.addEventListener('click', function () { ask(t); }); });
     var f = b.appendChild(el('form', 'tk-f')); parts.inp = f.appendChild(el('input')); parts.inp.type = 'text'; parts.inp.autocomplete = 'off'; parts.inp.setAttribute('aria-label', 'Your question'); parts.inp.enterKeyHint = 'send'; parts.mic = f.appendChild(el('button', 'tk-mic')); parts.mic.type = 'button';
     parts.inp.addEventListener('input', swap); f.addEventListener('submit', function (e) { e.preventDefault(); ask(parts.inp.value); });
     parts.mic.addEventListener('click', function () { if (rec) { stop(); return; } if (parts.inp.value.trim()) ask(parts.inp.value); else if (noMic) parts.inp.focus(); else listen(); });
