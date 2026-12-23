@@ -370,4 +370,19 @@
     poster: function () { posterBtn.click(); }, turnTo: function (k) { if (mode !== 'classic' && k >= -365 && k <= 730) { api.setOffset(k); if (api.repaint) api.repaint(); } }
   };
   set(mode, true);
+
+  /* ---------- once only, for people who had the old look: what happened, and how to get it back ----------
+     Without this, a crew member opens the app and it's a different app. 'seen' stops it showing twice.
+     New phones never get it: their first visit marks it as seen. */
+  (function () {
+    var SEEN = 'ultimate-shift-engine.seen', get = function (k) { try { return localStorage.getItem(k); } catch (e) { return 'x'; } }, st;
+    if (get(SEEN) || body.classList.contains('viewmode') || document.querySelector('.pw-over')) return;
+    function done() { try { localStorage.setItem(SEEN, '1'); } catch (e) { /* storage blocked: get() above already stopped it */ } }
+    try { st = JSON.parse(get('ultimate-shift-engine.founder')); } catch (e) { st = null; }
+    var d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    if (!st || (!st.founder && (st.since === today || st.since > '2026-12-23'))) { done(); return; }
+    var n = el('div', 'ht-bar', '<div class="ht-top" style="display:block"><b>New look, same roster.</b><br>Nothing you saved has changed. Like the old one better? Tap Modes, then Classic look.</div>'), row = n.appendChild(el('div', 'ht-row'));
+    row.style.marginTop = '10px'; [['See the modes', function () { pick(); }], ['Got it', null]].forEach(function (x, i) { var b = row.appendChild(el('button', 'ht-btn' + (i ? ' alt' : ''), x[0])); b.type = 'button'; b.addEventListener('click', function () { done(); n.remove(); if (x[1]) x[1](); }); });
+    roster.insertBefore(n, head);
+  })();
 })();
