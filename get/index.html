@@ -61,6 +61,14 @@ h1 .g{display:block;background:linear-gradient(90deg,var(--day),#ff5fa2,var(--ni
   background:linear-gradient(96deg,var(--day),var(--day2));color:#1a0f05;box-shadow:0 8px 30px rgba(255,140,60,.25)}
 .small{font-size:13px;color:var(--muted);margin-top:10px}
 
+/* ===== STAY-PUT BUTTON (23 Dec 2026): shows once the top button scrolls away, hides
+   while the button in the Deal section is on screen, so there's never two at once ===== */
+.stick{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px 20px calc(10px + env(safe-area-inset-bottom));text-align:center;
+  background:linear-gradient(transparent,var(--bg) 35%);transform:translateY(110%);visibility:hidden;transition:transform .2s,visibility .2s}
+.stick.on{transform:none;visibility:visible}
+.stick .cta{display:block;max-width:420px;margin:0 auto;padding:14px 20px}
+footer{padding-bottom:110px!important}
+
 /* ===== WHEEL CLIP: the spin, straight under the main button ===== */
 .clip{margin:0 auto 26px;max-width:400px;text-align:center}
 .clip video{width:100%;aspect-ratio:624/646;display:block;border-radius:22px;border:1px solid var(--line);background:var(--card)}
@@ -158,6 +166,20 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:22px 0 34px;colo
     Shift Engine is a planning tool. Always check your pay against your official payslip and company roster.
   </footer>
 </div>
+<!-- STAY-PUT BUTTON: same link and same count (get-open-app) as the other two.
+     TEST: 14 taps from 107 visitors before this went in (23 Dec 2026, 2:28pm). -->
+<div class="stick" id="stick"><a class="cta" href="../?ref=get">Try it free for 28 days</a></div>
+<script>
+(function () {
+  var bar = document.getElementById('stick'), others = document.querySelectorAll('.wrap .cta'), seen = new Set();
+  if (!window.IntersectionObserver) return;
+  var io = new IntersectionObserver(function (list) {
+    list.forEach(function (e) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); });
+    bar.classList.toggle('on', seen.size === 0);
+  });
+  others.forEach(function (b) { io.observe(b); });
+})();
+</script>
 <!-- WHEEL CLIP FALLBACK: if the phone blocks autoplay, show normal video controls -->
 <script>
 (function () {

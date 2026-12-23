@@ -79,8 +79,9 @@
     '.pw-strip{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;padding:9px 12px;' +
       'border-radius:12px;background:var(--surface-2,#1d1a28);border:1px solid var(--line,#333);font-size:13px}' +
     '.pw-strip b{color:var(--text,#fff)}' +
-    '.pw-strip{flex-wrap:wrap}.pw-more{width:100%;min-width:0}.pw-more .pw-row{margin-top:2px}' +
-    '.pw-link{flex-basis:100%;min-height:32px;padding:0;border:0;background:none;font:inherit;text-align:left;' +
+    // 23 Dec 2026: code link tucked under the countdown, so the strip is one row and the wheel sits higher
+    '.pw-strip{flex-wrap:wrap;padding:6px 12px}.pw-left{display:flex;flex-direction:column}.pw-more{width:100%;min-width:0}.pw-more .pw-row{margin-top:2px}' +
+    '.pw-link{min-height:32px;font-size:13px!important;padding:0;border:0;background:none;font:inherit;text-align:left;' +
       'color:var(--muted,#aaa);text-decoration:underline;cursor:pointer}' +
     '.pw-btn{font-family:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:9px 14px;cursor:pointer;' +
       'background:linear-gradient(96deg,#f5c542,#e0a526);color:#1a1405;text-decoration:none;display:inline-block;white-space:nowrap}' +
@@ -121,7 +122,7 @@
   function showStrip() {
     var strip = document.createElement('div');
     strip.className = 'pw-strip';
-    strip.innerHTML = '<span>Free trial: <b>' + left + ' day' + (left === 1 ? '' : 's') + ' left</b></span>';
+    strip.innerHTML = '<div class="pw-left"><span>Free trial: <b>' + left + ' day' + (left === 1 ? '' : 's') + ' left</b></span></div>';
     var buy = document.createElement('a');
     buy.className = 'pw-btn'; buy.href = BUY_URL; buy.target = '_blank'; buy.rel = 'noopener';
     buy.textContent = 'Unlock ' + PRICE_TEXT.split(',')[0];
@@ -143,7 +144,7 @@
       link.setAttribute('aria-expanded', String(!more.hidden));
       if (!more.hidden) more.querySelector('input').focus();
     });
-    strip.appendChild(link); strip.appendChild(more);
+    strip.querySelector('.pw-left').appendChild(link); strip.appendChild(more);
     var after = document.querySelector('.gr-wrap') || document.querySelector('header');
     if (after && after.parentNode) after.parentNode.insertBefore(strip, after.nextSibling);
   }

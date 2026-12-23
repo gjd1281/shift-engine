@@ -563,7 +563,7 @@
       <h2>Share &amp; save</h2>
       <div class="shareBox">
         <div class="rowbtns" style="margin-top:0">
-          <button class="ghost aNight" id="shareLink">Send to crew</button>
+          <button class="ghost aNight" id="shareLink">Send my roster</button>
           <button class="ghost aDay" id="saveToPhone">Save as app instructions</button>
         </div>
         <div class="rowbtns">
@@ -1016,7 +1016,7 @@
     {n:'Lifestyle 4/5 5/4 5/5', p:'DDNNOOOOTDDNNNOOOTDDDNNOOOOT'},
     {n:'7/7 days',              p:'DDDDDDDOOOOOOO'},
     {n:'7/7 day & night',       p:'DDDDDDDOOOOOOONNNNNNNOOOOOOO'},
-    {n:'2/2/3',                 p:'DDOONNNOODDNNOO'.slice(0,14)},
+    {n:'2/2/3',                 p:'DDOONNNOODDOOO'},
     {n:'14/7',                  p:'DDDDDDDNNNNNNNOOOOOOO'},
     {n:'8/6',                   p:'DDDDNNNNOOOOOO'},
     {n:'9/5',                   p:'DDDDDNNNNOOOOO'}
@@ -1025,9 +1025,13 @@
   let presetIdx=0, casual=true, swipes=null, docs=[];
 
   const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
-  const anchorDate=()=>{const v=$('anchor').value.split('-').map(Number);return new Date(v[0],v[1]-1,v[2])};
+  const anchorDate=()=>{if(!$('anchor').value) return today();   // date box cleared: count from today, don't crash
+    const v=$('anchor').value.split('-').map(Number);return new Date(v[0],v[1]-1,v[2])};
+  // Add whole calendar days. Never +n*dayMs: in NSW/VIC/SA/TAS a daylight-saving day is 23 or 25
+  // hours, and that put every date after it a day out (23 Dec 2026 fix).
+  const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
   const idxFor=d=>{const n=pattern.length;return((Math.round((d-anchorDate())/dayMs)%n)+n)%n};
-  const dateFor=i=>{const t=today();let d=i-idxFor(t);if(d<0)d+=pattern.length;return new Date(t.getTime()+d*dayMs)};
+  const dateFor=i=>{const t=today();let d=i-idxFor(t);if(d<0)d+=pattern.length;return addD(t,d)};
   // Spin support: the day at the pointer, and segment i's date counted forward from it.
   // Built with new Date(y,m,d+n) (not +n*dayMs) so daylight-saving days can't slip a date.
   const wheelBase=()=>{const t=today();return new Date(t.getFullYear(),t.getMonth(),t.getDate()+wheelOff)};
@@ -1172,7 +1176,7 @@
       : type==='P'?'Rostered off, still in the block'
       : 'Day '+(i+1)+' of the cycle';
     $('nextVal').textContent=NAME[nextType];
-    $('nextNote').textContent=(ahead===1?'Tomorrow — ':'In '+ahead+' days — ')+fmt(new Date(t.getTime()+ahead*dayMs));
+    $('nextNote').textContent=(ahead===1?'Tomorrow — ':'In '+ahead+' days — ')+fmt(addD(t,ahead));
     $('posVal').textContent=(i+1)+' / '+pattern.length;
     const home=pattern.filter(x=>x==='O'||x==='T').length;
     const trav=pattern.filter(x=>x==='T').length;
@@ -1197,6 +1201,21 @@
     setOffset:k=>{wheelOff=k;window.SE_WHEEL_BASE=wheelOff?wheelBase():null;drawRing();renderCore();},
     preview:k=>{if(k) offsetCore(k); else {const o=wheelOff;wheelOff=0;renderCore();wheelOff=o;}}
   };
+  /* Hook for hometools.js ("Am I home?" + quick setup, 23 Dec 2026).
+     set(i,k) = use preset i with today on square k: Day 1 goes k days back. */
+  window.seRoster={
+    presets:PRESETS,
+    get:()=>({pattern:pattern.join(''),anchor:$('anchor').value}),
+    typeOn:d=>pattern[idxFor(d)],
+    set:(i,k)=>{
+      presetIdx=i;pattern=PRESETS[i].p.split('');swipes=null;
+      wheelOff=0;window.SE_WHEEL_BASE=null;      // a new roster always starts with today at the pointer
+      const a=addD(today(),-k);
+      $('anchor').value=a.getFullYear()+'-'+String(a.getMonth()+1).padStart(2,'0')+'-'+String(a.getDate()).padStart(2,'0');
+      renderAll();save();
+    },
+    install:()=>installSheet(true)
+  };
   function matchPreset(){
     const s2=pattern.join('');
     presetIdx=PRESETS.findIndex(p=>p.p===s2);
@@ -1220,7 +1239,7 @@
     const box=$('chips'),ti=idxFor(today()),t0=today();box.innerHTML='';
     // runs from today forward so the dates read straight through, same order as the wheel
     for(let k=0;k<pattern.length;k++){
-      const i=(ti+k)%pattern.length, t=pattern[i], d=new Date(t0.getTime()+k*dayMs);
+      const i=(ti+k)%pattern.length, t=pattern[i], d=addD(t0,k);
       const b=document.createElement('button');
       b.className='chip '+t+(k===0?' today':'');
       b.innerHTML='<span>'+d.getDate()+'</span>'+SHORT[t];
@@ -1233,7 +1252,7 @@
     const list=$('upcoming');list.innerHTML='';
     const t=today();let run=null;
     for(let k=0;k<28;k++){
-      const d=new Date(t.getTime()+k*dayMs),type=pattern[idxFor(d)];
+      const d=addD(t,k),type=pattern[idxFor(d)];
       if(run&&run.type===type){run.len++;run.end=d;continue}
       if(run)push(run);run={type,start:d,end:d,len:1};
     }
@@ -1299,12 +1318,12 @@
   function buildSwipes(){
     const t=today(),out=[];
     for(let k=1;k<=pattern.length&&out.length<8;k++){
-      const d=new Date(t.getTime()-k*dayMs),ty=pattern[idxFor(d)];
+      const d=addD(t,-k),ty=pattern[idxFor(d)];
       if(ty==='D'||ty==='N')out.unshift({date:d,type:ty,in:ty==='D'?'06:30':'18:30',out:ty==='D'?'19:00':'07:00'});
       else if(out.length)break;
     }
     if(!out.length)for(let k=0;k<pattern.length&&out.length<8;k++){
-      const d=new Date(t.getTime()+k*dayMs),ty=pattern[idxFor(d)];
+      const d=addD(t,k),ty=pattern[idxFor(d)];
       if(ty==='D'||ty==='N')out.push({date:d,type:ty,in:ty==='D'?'06:30':'18:30',out:ty==='D'?'19:00':'07:00'});
       else if(out.length)break;
     }
@@ -1886,7 +1905,7 @@
     scores=[]; renderCrib(); save&&save();
   });
 
-  function renderAll(){drawRing();renderCore();renderPresets();renderChips();renderUpcoming();renderPay();renderSwipes();renderFatigue();renderAnchorCheck();renderPhoto();renderAwake();renderSite();renderPackage();renderCrib()}
+  function renderAll(){drawRing();renderCore();renderPresets();renderChips();renderUpcoming();renderPay();renderSwipes();renderFatigue();renderAnchorCheck();renderPhoto();renderAwake();renderSite();renderPackage();renderCrib();if(window.seHomeTools)window.seHomeTools()}
 
   // moving the anchor forward pushes today BACK through the pattern, so these are inverted
   if($('nudgeBack')) $('nudgeBack').addEventListener('click',()=>shiftAnchor(1));
@@ -1955,7 +1974,7 @@
   function rosterText(){
     const t=today();let runs=[],run=null;
     for(let k=0;k<28;k++){
-      const d=new Date(t.getTime()+k*dayMs),ty=pattern[idxFor(d)];
+      const d=addD(t,k),ty=pattern[idxFor(d)];
       if(run&&run.type===ty){run.end=d;continue}
       if(run)runs.push(run);run={type:ty,start:d,end:d};
     }
@@ -2028,7 +2047,7 @@
       : ['Tap the <b>&#8942;</b> menu at the top right of Chrome',
          'Tap <b>Add to Home screen</b> (or <b>Install app</b>)',
          'Tap <b>Install</b> \u2014 it\u2019s on your home screen with your roster in it'];
-    steps.forEach((s,i)=>{ b+='<div class="iStep"><div class="iNum">'+(i+1)+'</div><div>'+s+'</div></div>'; });
+    steps.forEach((s,i)=>{ b+='<div class="iStep"><div class="iNum">'+(i+1)+'<span></span></div><div>'+s+'</div></div>'; });
     b+='<p class="hint">Works with no signal underground — your roster is stored on the phone.</p>';
     $('iBody').innerHTML=b;
     $('installSheet').classList.remove('hide');
@@ -2062,8 +2081,22 @@
     document.body.classList.remove('viewmode');
     try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
     $('viewBanner').style.display='none';
+    // Already using the app? Keep their pay, tickets and photo, and take only the shared roster.
+    const sp=pattern.slice(), sa=$('anchor').value, had=load();
+    pattern=sp; $('anchor').value=sa;
     presetIdx=-1; swipes=null; ready=true;
-    setEmployment(true); setSkillMode(true); renderAll(); save();
+    if(!had){
+      setEmployment(true); setSkillMode(true);
+      // Brand-new phone: start its 28-day trial now. growth.js skips the shared view, so without
+      // this it would find saved settings on the next open and mark the phone Founding Crew (free).
+      try{
+        const F='ultimate-shift-engine.founder', t=today();
+        if(!localStorage.getItem(F)) localStorage.setItem(F,JSON.stringify({founder:false,
+          since:t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}));
+      }catch(e){}
+    }
+    try{ localStorage.setItem('ultimate-shift-engine.setup','1'); }catch(e){}
+    renderAll(); save();
     window.scrollTo(0,0);
     installSheet(true);
   }
@@ -2180,6 +2213,9 @@
   }
   function save(){
     if(!ready) return;
+    // Looking at someone else's shared roster must never save. Until 23 Dec 2026 one tap here
+    // overwrote the viewer's OWN roster, pay, tickets and photo with the shared one.
+    if(document.body.classList.contains('viewmode')) return;
     try{ localStorage.setItem(KEY, JSON.stringify(snapshot()));
          $('saveState').textContent='Saved on this device.'; }
     catch(e){ $('saveState').textContent='Storage is blocked here — settings will reset on reload. Works normally once the app is hosted on a real address.'; }
@@ -2205,7 +2241,7 @@
   }
   $('resetAll').addEventListener('click',()=>{
     if(!confirm('Clear everything and run setup again?')) return;
-    try{ localStorage.removeItem(KEY); }catch(e){}
+    try{ localStorage.removeItem(KEY); localStorage.removeItem('ultimate-shift-engine.setup'); }catch(e){}   // back to the labelled sample
     location.reload();
   });
 
@@ -2244,7 +2280,8 @@
 <script src="wheeldates.js?v=4"></script><script src="holidays.js?v=2"></script>
 <script src="wheelspin.js?v=2"></script><!-- 15 Dec 2026: spin the wheel to look ahead -->
 <script src="growth.js?v=3"></script>
-<script src="paywall.js?v=5"></script>
+<script src="hometools.js?v=1"></script><!-- 23 Dec 2026: "Am I home?" + quick setup; after growth.js, wheelspin.js, holidays.js -->
+<script src="paywall.js?v=6"></script>
 <script src="weather.js?v=1"></script>
 <!-- 📈 PRIVATE VISITOR COUNTER (15 Dec 2026, Gavin: "Apply to duffs way and shift engine").
      stats.js runs first (plain script: count.js reads its settings on start), then GoatCounter's
@@ -2253,6 +2290,6 @@
      /shift-engine/ on the dashboard. Tap "The Ultimate Shift Engine" title 5 times = don't count
      this phone. Off-site script: sw.js lets it straight through (never cached). -->
 <!-- data-events (15 Dec "Do all"): "Send to a mate" taps and Unlock (buy) taps, counted as events -->
-<script src="stats.js?v=5" data-funnel="shift-engine" data-title=".brand" data-events='{".gr-share":"se-send-to-mate",".pw-btn":"se-unlock-buy","[data-sub=\"hell\"]":"se-crib-shift-from-hell","[data-sub=\"boss\"]":"se-crib-pit-boss"}'></script>
+<script src="stats.js?v=5" data-funnel="shift-engine" data-title=".brand" data-events='{".gr-share":"se-send-to-mate",".pw-btn":"se-unlock-buy","#htOpen":"se-quick-setup-opened","#htYes":"se-quick-setup-done","#htSend":"se-am-i-home-sent","[data-sub=\"hell\"]":"se-crib-shift-from-hell","[data-sub=\"boss\"]":"se-crib-pit-boss"}'></script>
 <script data-goatcounter="https://duffsway.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 
