@@ -100,7 +100,7 @@
     // top line sits on the sky
     'body.world header{padding:calc(16px + env(safe-area-inset-top)) 0 0;margin:0;min-height:calc(60px + env(safe-area-inset-top))}body.world:not(.on-roster) header{margin-bottom:32px}',
     'body.world .brandTop{display:none}body.world .brandBot{margin:0;font:400 20px/1 var(--disp);letter-spacing:0;background:none;color:var(--ink-sky);-webkit-text-fill-color:var(--ink-sky);transition:color .3s}',
-    'body.w-pit .brandBot{font-weight:900!important;font-size:27px!important}body.w-space .brandBot{font-size:15px!important}body.w-camp .brandBot{font-size:23px!important}@media(max-width:374px){body.world .brandBot{font-size:16px!important}body.w-pit .brandBot{font-size:22px!important}body.w-space .brandBot{font-size:11.5px!important}}',
+    'body.w-pit .brandBot{font-weight:900!important;font-size:27px!important}body.w-space .brandBot{font-size:15px!important}body.world .brandBot{white-space:nowrap}body.w-camp .brandBot{font-size:23px!important}body.w-monster .brandBot{font-size:17px!important}@media(max-width:374px){body.world .brandBot{font-size:16px!important}body.w-pit .brandBot{font-size:22px!important}body.w-space .brandBot{font-size:11.5px!important}}',
     'body.world .viewBanner{background:var(--surface);color:var(--text);border:0;border-radius:14px;margin:8px 0 12px}html.world{scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}',
     'body.world #hellFrame,body.world #bossFrame{height:calc(100dvh - 236px)!important;min-height:420px!important}',   // room for the bottom tabs
     '.wd-top{display:none;gap:8px}body.world .wd-top{display:flex}',
