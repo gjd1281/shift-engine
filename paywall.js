@@ -180,7 +180,7 @@
     over.innerHTML = '<div class="pw-card">' +
       '<h2>That\u2019s your 28 days</h2>' +
       '<p>Hope Shift Engine earned its spot on your home screen. Pay once and it\u2019s yours for good. No subscription.</p>' +
-      '<ul><li>Your roster, pay, tickets and docs are still here, right where you left them</li><li>Every mode, the poster maker and Ask Dusty</li><li>Gym and tucker, music and the crib games</li></ul>' +
+      '<ul><li>Your roster, pay, tickets and docs are still here, right where you left them</li><li>Every mode, the poster maker and Ask Dusty</li><li>Workouts and meal plan, music and the crib games</li></ul>' +
       '<a class="pw-btn" target="_blank" rel="noopener"></a>' +
       '<p style="margin:14px 0 0">Bought it? Your unlock code is on your receipt.</p></div>';
     var buy = over.querySelector('.pw-btn');

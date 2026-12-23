@@ -8,7 +8,7 @@
      2. Paints a scene behind it that matches the day under the marker. Spin the
         tyre and the world changes with it. Pictures come from scenes.js.
      3. Headline in plain words: how many sleeps till home.
-     4. Modes: The Pit, Space Mission, Monster Movie, or the Classic look.
+     4. Modes: The Pit, Space Mission, Monster Movie, Camp Life, Wasteland, Outback Western.
      5. Poster maker: your countdown as a movie poster to save or send.
      6. Tabs move to the bottom of the screen, with icons, where thumbs reach.
    STORES (this phone only): 'ultimate-shift-engine.world' = mode name,
@@ -56,7 +56,7 @@
     seg: { D: '#E9A93C', N: '#3C5E9E', O: '#74893A', T: '#C44E2E', P: '#A06A9A' },
     say: { work: function (n) { return { n: n, a: s(n, 'sleep till', 'sleeps till'), b: 'I ride home' }; }, home: function (n) { return n > 1 ? { n: n, a: 'days left', b: 'at the ranch' } : { n: '', a: 'Last day', b: 'at the ranch' }; }, out: { a: 'Into the', b: 'sunset' }, back: { a: 'Saddle', b: 'up' } } };
   var ORDER = ['pit', 'camp', 'monster', 'space', 'waste', 'west'], WORD = { D: 'Day shift', N: 'Night shift', O: 'Home', T: 'Travel day', P: 'PJ day' };
-  var mode = read(KEY); if (mode !== 'classic' && !MODES[mode]) mode = 'pit';
+  var mode = read(KEY); if (!MODES[mode]) mode = 'pit';   // 'classic' (the old look) was retired 23 Dec 2026: anyone on it lands in The Pit
 
   /* ==========================================================================
      2. DAYS (whole calendar days, never + 24 hours: daylight saving)
@@ -77,7 +77,7 @@
   }
 
   /* ==========================================================================
-     3. STYLES. Everything hangs off body.world, so Classic stays as it was.
+     3. STYLES. Everything hangs off body.world.
      ========================================================================== */
   function vars(v) { return Object.keys(v).map(function (k) { return '--' + k + ':' + v[k]; }).join(';'); }
   var css = document.createElement('style');
@@ -287,8 +287,6 @@
     var hint = document.querySelector('#wsBar span'); if (hint) hint.textContent = '↻ Spin the ' + (on ? 'tyre' : 'wheel') + ' to look ahead';
     tabState(); place(); api.setOffset(api.offset()); size();
   }
-  // Picking one of the older colour schemes means Classic
-  ['themes', 'teamThemes'].forEach(function (id) { var e = $(id); if (e) e.addEventListener('click', function (ev) { if (mode !== 'classic' && ev.target.closest('.theme')) set('classic'); }); });
 
   function sheet(title) {
     var o = el('div', 'wd-sheet', '<div class="wd-in" role="dialog" aria-modal="true"><div class="wd-bar"><h3></h3><button type="button" class="wd-b">Close</button></div></div>');
@@ -313,12 +311,9 @@
       lettering(x, m, MODES[m].title, 165, 34, 290, 62, S.worlds[m].ink[m === 'space' ? 'N' : 'D']);
       b.appendChild(el('span', '', MODES[m].name)); b.addEventListener('click', function () { set(m); o.shut(); window.scrollTo(0, 0); });
     });
-    var r = o.box.appendChild(el('div', 'wd-row')), cl = r.appendChild(el('button', 'wd-b', 'Classic look')); cl.type = 'button'; cl.addEventListener('click', function () { set('classic'); o.shut(); });
+    var r = o.box.appendChild(el('div', 'wd-row'));
     var k = r.appendChild(el('label', 'wd-ck', '<input type="checkbox"> Click as it spins')), i = k.querySelector('input'); i.checked = read(TICK) !== '0'; i.addEventListener('change', function () { write(TICK, i.checked ? '1' : '0'); });
   }
-  // In Classic the way back in is a button above the colour schemes
-  var again = el('button', 'wd-b', 'Movie modes'); again.type = 'button'; again.style.cssText = 'width:100%;margin:0 0 14px'; again.addEventListener('click', pick);
-  if ($('themes')) $('themes').parentNode.insertBefore(again, $('themes'));
 
   /* ==========================================================================
      8. POSTER MAKER (1080 x 1350: fills a Facebook or Instagram post)
@@ -367,23 +362,9 @@
 
   // For talk.js: change mode, open the poster, turn the tyre to a day (within the wheel's own limits)
   window.seWorlds = {
-    set: function (m) { if (m === 'classic' || MODES[m]) set(m); }, name: function (m) { return MODES[m] ? MODES[m].name : 'Classic'; },
+    set: function (m) { if (MODES[m]) set(m); }, name: function (m) { return MODES[m] ? MODES[m].name : 'Classic'; },
     poster: function () { posterBtn.click(); }, turnTo: function (k) { if (mode !== 'classic' && k >= -365 && k <= 730) { api.setOffset(k); if (api.repaint) api.repaint(); } }
   };
   set(mode, true);
 
-  /* ---------- once only, for people who had the old look: what happened, and how to get it back ----------
-     Without this, a crew member opens the app and it's a different app. 'seen' stops it showing twice.
-     New phones never get it: their first visit marks it as seen. */
-  (function () {
-    var SEEN = 'ultimate-shift-engine.seen', get = function (k) { try { return localStorage.getItem(k); } catch (e) { return 'x'; } }, st;
-    if (get(SEEN) || body.classList.contains('viewmode') || document.querySelector('.pw-over')) return;
-    function done() { try { localStorage.setItem(SEEN, '1'); } catch (e) { /* storage blocked: get() above already stopped it */ } }
-    try { st = JSON.parse(get('ultimate-shift-engine.founder')); } catch (e) { st = null; }
-    var d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    if (!st || (!st.founder && (st.since === today || st.since > '2026-12-23'))) { done(); return; }
-    var n = el('div', 'ht-bar', '<div class="ht-top" style="display:block"><b>New look, same roster.</b><br>Nothing you saved has changed. Like the old one better? Tap Modes, then Classic look.</div>'), row = n.appendChild(el('div', 'ht-row'));
-    row.style.marginTop = '10px'; [['See the modes', function () { pick(); }], ['Got it', null]].forEach(function (x, i) { var b = row.appendChild(el('button', 'ht-btn' + (i ? ' alt' : ''), x[0])); b.type = 'button'; b.addEventListener('click', function () { done(); n.remove(); if (x[1]) x[1](); }); });
-    posterBtn.parentNode.insertBefore(n, posterBtn);   // under the tyre: above it, the note pushed the tyre down behind the tabs
-  })();
 })();

@@ -9,10 +9,12 @@
    WHAT
      1. FIT      The tyre is sized to the space between the headline and the tab bar.
      2. LOOK     One dark glass style for every page: wide lettering, big figures, soft
-                 light in the mode's own colour. Only while a painted mode is on; the
-                 Classic look is left as it was.
+                 light in the mode's own colour. This is the only look now.
+     2b. MEDICAL Gavin, 23 Dec 2026: "Make medicals a priority". A card straight under the
+                 tyre counts the medical down (or asks for the date), a dot goes on the
+                 Skills tab when it's inside 60 days, and it leads the Skills page.
      3. DIALS    Pay: a dial of the cycle. Log: hours per shift and hours-awake dial.
-                 Skills: a ring per ticket counting down. Crib: picture tiles.
+                 Skills: a dial for the medical, a ring for each other ticket. Crib: picture tiles.
                  They only READ what the page already works out. No sums live here
                  except angles, so they can't disagree with the page.
    NEEDS: worlds.js first (it adds body.world). Uses seScenes for the Crib pictures.
@@ -59,7 +61,7 @@
     P + '.drop{padding:34px 16px;border:1.5px dashed color-mix(in srgb,var(--day) 60%,transparent);border-radius:22px;background:color-mix(in srgb,var(--day) 8%,transparent);color:var(--text);font-size:19px;font-weight:700}' + P + '.drop .mono{font-size:14.5px!important;font-weight:500;color:var(--muted)}' + P + '.empty{padding:8px 0;font-size:15px}' + W + '.panel .field>div{display:flex;align-items:center;white-space:nowrap;flex:none}' + W + '.panel .field>label{min-width:0}' + W + '.panel input[type=date]{width:152px;padding:0 10px;font-size:15.5px}' + W + '.panel input[type=time]{width:150px}' + W + '#tab-roster :is(input,select,.kicker,.lab){font-family:' + A + '!important;letter-spacing:0!important;text-transform:none!important}' + P + '.hd-none{display:none}',
     // Fit
     P + '.fx-seg{border-radius:18px;padding:5px;background:rgba(4,8,15,.55)}' + P + '.fx-seg button{border-radius:13px}' + P + '.fx-now{border-radius:26px;padding:22px 20px;background:linear-gradient(135deg,var(--day),var(--day2));box-shadow:0 18px 44px color-mix(in srgb,var(--day) 26%,transparent)}' + P + '.fx-now b{font-weight:800;font-stretch:112%;font-size:27px}' + P + ':is(.fx-pick,.fx-x,.fx-w){border-radius:20px;background:var(--glass);border-color:var(--line)}' + P + '.fx-w{border-color:rgba(255,102,115,.5)}' + P + '.fx-now .fx-b{background:#0B0F16;color:var(--day)!important;border:0}',
-    P + '.fx-b+h2,' + P + '.fx-b+h3,' + W + '#tab-fit h2{margin-top:22px}',
+    P + '#tab-fit h2,body.world #tab-fit.panel:not(#tab-roster) h2{margin-top:24px}',
     // short screens (small iPhones in Safari): a smaller headline leaves room for the tyre
     '@media(max-height:600px){body.world .wd-head{height:100px}body.world .wd-lock{height:72px;zoom:.74}body.world .wd-sub{margin-top:2px}}',
     // tab bar: floating glass, the lit icon is where you are
@@ -70,6 +72,7 @@
     W + '.wrap{overflow-x:clip}' + W + '.ringbox{width:var(--tyre,100%);margin:var(--gap,84px) auto 0}' + W + '.ringbox .core{transform:scale(var(--hub,1))}',
     // dials
     '.hd{display:none}body.world .hd{display:block;margin:0 0 14px;padding:20px 18px 18px;border:1px solid var(--line);border-radius:30px;background:radial-gradient(90% 70% at 50% 30%,color-mix(in srgb,var(--day) 13%,transparent),transparent),var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 20px 46px rgba(0,0,0,.34);text-align:center}.hd svg{display:block;width:100%;height:auto;overflow:visible}.hd text{font-family:' + A + ';text-anchor:middle;fill:#F3F7FD}.hd .s{fill:#A9B6C9;font-size:14px;font-weight:600}.hd .n{font-weight:800;font-stretch:114%;font-variant-numeric:tabular-nums}.hd p{margin:6px 0 0;font-size:15.5px;line-height:1.4;color:var(--muted)}',
+    '.md{display:none}body.world:not(.viewmode) .md{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;align-items:center;margin:14px 0 12px;padding:16px;border:1px solid var(--line);border-radius:24px;background:var(--glass),#0B111A;color:var(--text);font:500 15.5px/1.4 ' + A + '}.md svg{display:block;width:84px;height:84px;overflow:visible}.md text{font-family:' + A + ';text-anchor:middle;fill:#F3F7FD}.md b{display:block;font-size:19px;line-height:1.2;font-weight:800;margin-bottom:3px}.md p{margin:0;color:var(--muted)}.md button,.md .md-d{min-height:46px;margin-top:11px;padding:0 17px;border:1px solid var(--line);border-radius:15px;background:rgba(150,185,255,.09);color:var(--text);font:700 15.5px/1 ' + A + '}.md .md-r{display:flex;gap:8px}.md .md-go{border:0;background:var(--day);color:var(--ink)}.md .md-d{-webkit-appearance:none;appearance:none;flex:1;min-width:0;max-width:170px;padding:0 10px;background:rgba(4,8,15,.62);color-scheme:dark}.md.soon{border-color:#FFB74A!important}.md.over{border-color:#FF6673!important}.md :focus-visible{outline:2px solid var(--day);outline-offset:2px}body.world nav#mainNav button.md-dot{position:relative}body.world nav#mainNav button.md-dot::after{content:"";position:absolute;top:6px;right:calc(50% - 17px);width:10px;height:10px;border-radius:50%;background:#FFB74A;box-shadow:0 0 0 2px #0D121C}body.world nav#mainNav button.md-dot.over::after{background:#FF6673}',
     '.hd-r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hd-r div{font-size:14px;line-height:1.25;color:var(--text);font-weight:600;overflow-wrap:anywhere}.hd-r svg{margin-bottom:8px}' + W + '#tab-pay .payhero{display:none}' + W + '#tab-log .awake :is(.big2,.u2,.meter,.scale){display:none}.hd-in{display:none}body.world .hd-in{display:block;margin:0 0 10px}body.world .awake .verdict2{font-size:16px;line-height:1.45;text-align:center}',
     // crib: picture tiles instead of a grid of boxes
     W + '.subtabs{grid-template-columns:1fr 1fr!important;gap:10px;margin:0 0 14px;border:0;border-radius:0;overflow:visible;background:none}' + W + '.subtabs button{position:relative;display:flex;align-items:flex-end;min-height:104px!important;padding:12px 14px;border:1px solid var(--line)!important;border-radius:22px;overflow:hidden;background:#0E141E!important;color:#fff!important;font-size:17px!important;font-weight:800;line-height:1.1;text-align:left;box-shadow:none}' + W + '.subtabs canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.82}' + W + '.subtabs button::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 25%,rgba(4,7,12,.88))}' + W + '.subtabs span{position:relative;z-index:1}' + W + '.subtabs button[aria-selected=true]{border:2px solid var(--day)!important;box-shadow:0 0 26px color-mix(in srgb,var(--day) 36%,transparent)}',
@@ -105,8 +108,7 @@
       '<text class="s" x="150" y="112">' + small + '</text><text class="n" x="150" y="163" font-size="' + (size || 46) + '">' + big + '</text><text class="s" x="150" y="190">' + foot + '</text></svg>';
   }
   function txt(id) { var e = $(id); return e ? e.textContent.trim() : ''; }
-  function saved() { try { return JSON.parse(localStorage.getItem('ultimate-shift-engine.v1') || '{}'); } catch (e) { return {}; } }
-  function place(tab, cls) { var p = $('tab-' + tab), e = p.querySelector(':scope>.' + cls); if (!e) { e = el('div', 'hd ' + cls); p.insertBefore(e, p.firstChild); } return e; }
+    function place(tab, cls) { var p = $('tab-' + tab), e = p.querySelector(':scope>.' + cls); if (!e) { e = el('div', 'hd ' + cls); p.insertBefore(e, p.firstChild); } return e; }
 
   function pay() {
     var e = place('pay', 'hd-pay'), g = RO.get(), n = g.pattern.length, a = (g.anchor || '').split('-').map(Number), d = new Date(), day = a[0] ? ((Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(a[0], a[1] - 1, a[2])) / 864e5) % n) + n) % n + 1 : 1, amt = txt('cycleAmt'), has = /[1-9]/.test(amt);
@@ -118,12 +120,38 @@
     e.innerHTML = '<svg viewBox="0 0 300 234" role="img" aria-label="' + sum.toFixed(1) + ' hours over your last ' + rows.length + ' shifts"><text class="s" x="150" y="16">Your last ' + rows.length + ' shifts</text><text class="n" x="150" y="66" font-size="48">' + sum.toFixed(1) + ' hrs</text>' + s + '</svg><p>' + txt('vHead') + '</p>';
     var box = document.querySelector('#tab-log .awake'), g = box && (box.querySelector('.hd-in') || box.insertBefore(el('div', 'hd hd-in'), box.firstChild)); if (g) { g.style.cssText = 'padding:0;border:0;background:none;box-shadow:none'; var hrs = parseFloat(txt('awakeHrs')) || 0; g.innerHTML = dial(hrs / 28, hrs >= 17 ? '#FF6673' : hrs >= 13 ? '#FFB74A' : 'var(--home)', 'Awake for', hrs ? hrs.toFixed(1) + ' hrs' : 'Set a time', hrs >= 17 ? 'Do not drive' : hrs >= 13 ? 'Getting risky' : 'OK so far', 42); }
   }
+  // Every dated ticket: { n: name, g: days left, m: is it a medical, w: 'Fri 19 Feb 2027' }
+  function dated() {
+    var t0 = new Date(); t0 = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate());
+    return (window.seTickets ? window.seTickets.list() : []).filter(function (t) { return /^\d{4}-\d\d-\d\d$/.test(t.d || ''); }).map(function (t) { var a = t.d.split('-').map(Number), d = new Date(a[0], a[1] - 1, a[2]); return { n: String(t.n || 'Ticket'), m: t.medical, g: Math.round((d - t0) / 864e5), w: d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(/,/g, '') }; }).sort(function (a, b) { return a.g - b.g; });
+  }
+  function tone(g) { return g < 0 ? '#FF6673' : g <= 60 ? '#FFB74A' : 'var(--home)'; }
+  function advice(g) { return g < 0 ? 'Talk to your supervisor before your next shift.' : g <= 30 ? 'Book it now. Spots fill up.' : g <= 60 ? 'Time to book it in.' : 'All good. We\u2019ll flag it 60 days out.'; }
+
+  /* ---------- the medical card, straight under the tyre ---------- */
+  var card = el('section', 'md'), under = document.querySelector('.wd-poster'); card.setAttribute('aria-label', 'Your medical'); if (under) under.parentNode.insertBefore(card, under);
+  function medical() {
+    var m = dated().filter(function (t) { return t.m; })[0], b = nav.querySelector('[data-tab=skills]'), key = m ? m.g + m.w : 'none';
+    b.classList.toggle('md-dot', !!m && m.g <= 60); b.classList.toggle('over', !!m && m.g < 0);
+    if (card.dataset.k === key) return; card.dataset.k = key;
+    card.className = 'md' + (m && m.g < 0 ? ' over' : m && m.g <= 60 ? ' soon' : '');
+    var L = 2 * Math.PI * 42, k = m ? Math.max(.02, Math.min(1, m.g / 365)) : 0, col = m ? tone(m.g) : 'var(--day)';
+    card.innerHTML = '<svg viewBox="0 0 110 110" aria-hidden="true"><g fill="none" stroke-width="10" transform="rotate(-90 55 55)"><circle cx="55" cy="55" r="42" stroke="rgba(190,212,255,.14)"/>' + (m ? '<circle cx="55" cy="55" r="42" stroke="' + col + '" stroke-linecap="round" stroke-dasharray="' + (L * k).toFixed(0) + ' 999"/>' : '') + '</g>' +
+      (m ? '<text x="55" y="59" font-size="28" font-weight="800">' + Math.abs(m.g) + '<tspan></tspan></text><text x="55" y="76" font-size="13" font-weight="600" style="fill:#A9B6C9">' + (m.g < 0 ? 'days over' : m.g === 1 ? 'day' : 'days') + '</text>' : '<path d="M55 36v38M36 55h38" stroke="var(--day)" stroke-width="10" stroke-linecap="round"/>') + '</svg><div></div>';
+    var d = card.lastChild; d.appendChild(el('b', '', m ? (m.g < 0 ? 'Your medical has run out' : m.g === 0 ? 'Your medical runs out today' : 'Medical runs out ' + m.w) : 'When does your medical run out?')); d.appendChild(el('p', '', m ? advice(m.g) : 'Put the date in once and we\u2019ll count it down for you.'));
+    if (m) { var c = d.appendChild(el('button', '', m.g <= 60 ? 'Update the date' : 'See all my tickets')); c.type = 'button'; c.addEventListener('click', function () { b.click(); }); }
+    else {                                                 // a Save button, because iPhones can fill in today's date the moment the picker opens
+      var r = d.appendChild(el('div', 'md-r')), i = r.appendChild(el('input', 'md-d')), go = r.appendChild(el('button', 'md-go', 'Save')); i.type = 'date'; go.type = 'button'; i.setAttribute('aria-label', 'Medical runs out on');
+      go.addEventListener('click', function () { if (!/^20\d\d-/.test(i.value) || !window.seTickets) { i.focus(); return; } window.seTickets.setMedical(i.value); medical(); });
+    }
+  }
   function skills() {
-    var e = place('skills', 'hd-skills'), t0 = new Date(); t0 = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate());
-    var T = (saved().tickets || []).filter(function (t) { return t && t.d && /^\d{4}-/.test(t.d); }).map(function (t) { var a = t.d.split('-').map(Number); return { n: String(t.n || 'Ticket'), g: Math.round((new Date(a[0], a[1] - 1, a[2]) - t0) / 864e5) }; }).sort(function (a, b) { return a.g - b.g; }).slice(0, 3);
-    if (!T.length) { e.innerHTML = dial(0, 'var(--day)', 'Tickets and medicals', 'No dates yet', 'Add one below', 32) + '<p>Put your medical in first. It counts down and warns you 60 days out.</p>'; return; }
-    e.innerHTML = '<h3 class="hd-t" style="margin:0 0 16px">Next to run out</h3>'; var r = e.appendChild(el('div', 'hd-r'));
-    T.forEach(function (t) { var col = t.g < 0 ? '#FF6673' : t.g <= 60 ? '#FFB74A' : 'var(--home)', k = Math.max(.02, Math.min(1, t.g / 365)), L = 2 * Math.PI * 42, c = r.appendChild(el('div')); c.innerHTML = '<svg viewBox="0 0 110 110" role="img" aria-label="' + (t.g < 0 ? 'Ran out ' + -t.g + ' days ago' : t.g + ' days left') + '"><g fill="none" stroke-width="9" transform="rotate(-90 55 55)"><circle cx="55" cy="55" r="42" stroke="rgba(190,212,255,.13)"/><circle cx="55" cy="55" r="42" stroke="' + col + '" stroke-linecap="round" stroke-dasharray="' + (L * k).toFixed(0) + ' 999" style="filter:drop-shadow(0 0 6px ' + col + ')"/></g><text class="n" x="55" y="59" font-size="27">' + Math.abs(t.g) + '<tspan></tspan></text><text class="s" x="55" y="75" style="font-size:12px">' + (t.g < 0 ? 'days over' : t.g === 1 ? 'day' : 'days') + '</text></svg>'; c.appendChild(document.createTextNode(t.n)); });
+    var e = place('skills', 'hd-skills'), all = dated(), M = all.filter(function (t) { return t.m; })[0], T = all.filter(function (t) { return t !== M; }).slice(0, 3);
+    // the medical gets the big dial, everything else gets a ring
+    e.innerHTML = M ? dial(M.g / 365, tone(M.g), 'Your medical', M.g < 0 ? 'Run out' : M.g + (M.g === 1 ? ' day' : ' days'), M.g < 0 ? 'Ran out ' + M.w : 'Runs out ' + M.w, 42) + '<p>' + advice(M.g) + '</p>' : dial(0, 'var(--day)', 'Your medical', 'No date yet', 'Add it below', 32) + '<p>Put it in once. It counts down and warns you 60 days out.</p>';
+    if (!T.length) return;
+    e.appendChild(el('h3', 'hd-t', 'Your tickets')).style.cssText = 'margin:22px 0 14px'; var r = e.appendChild(el('div', 'hd-r'));
+    T.forEach(function (t) { var col = tone(t.g), k = Math.max(.02, Math.min(1, t.g / 365)), L = 2 * Math.PI * 42, c = r.appendChild(el('div')); c.innerHTML = '<svg viewBox="0 0 110 110" role="img" aria-label="' + (t.g < 0 ? 'Ran out ' + -t.g + ' days ago' : t.g + ' days left') + '"><g fill="none" stroke-width="9" transform="rotate(-90 55 55)"><circle cx="55" cy="55" r="42" stroke="rgba(190,212,255,.13)"/><circle cx="55" cy="55" r="42" stroke="' + col + '" stroke-linecap="round" stroke-dasharray="' + (L * k).toFixed(0) + ' 999" style="filter:drop-shadow(0 0 6px ' + col + ')"/></g><text class="n" x="55" y="59" font-size="27">' + Math.abs(t.g) + '<tspan></tspan></text><text class="s" x="55" y="75" style="font-size:12px">' + (t.g < 0 ? 'days over' : t.g === 1 ? 'day' : 'days') + '</text></svg>'; c.appendChild(document.createTextNode(t.n)); });
   }
   // Crib: each game gets a painted scene
   function crib() {
@@ -134,7 +162,7 @@
 
   /* ---------- keep the dials in step with the page ---------- */
   var DRAW = { pay: pay, log: log, skills: skills, crib: crib }, wait = 0;
-  function redraw(name) { if (!body.classList.contains('world')) return; if (name === 'roster') { fit(); return; } if (DRAW[name]) try { DRAW[name](); } catch (e) { /* a dial must never stop the page */ } }
+  function redraw(name) { if (!body.classList.contains('world')) return; try { medical(); } catch (e) { /* never stop the page */ } if (name === 'roster') { fit(); return; } if (DRAW[name]) try { DRAW[name](); } catch (e) { /* a dial must never stop the page */ } }
   function open() { var b = document.querySelector('#mainNav [aria-selected=true]'); return b ? b.dataset.tab : ''; }
   function later(ms) { clearTimeout(wait); wait = setTimeout(function () { redraw(open()); }, ms); }
   [].forEach.call(nav.querySelectorAll('button'), function (b) { b.addEventListener('click', function () { setTimeout(function () { redraw(b.dataset.tab); }, 0); }); });

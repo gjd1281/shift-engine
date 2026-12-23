@@ -1,5 +1,5 @@
 /* ============================================================================
-   mates.js — "Look out for a mate": help lines and how to help  (23 Dec 2026)
+   mates.js — "I'm worried about someone": help lines and how to help  (23 Dec 2026)
    ----------------------------------------------------------------------------
    WHY: Gavin, 23 Dec 2026: "I want a help line attached and help a mate advice."
    WHERE: a button under the tyre, a link at the foot of every tab, the talk
@@ -73,24 +73,27 @@
     LINES.forEach(function (l, i) { var a = el('a', 'mt-l' + (i ? '' : ' first')), t = el('span'); a.href = 'tel:' + l[2]; t.appendChild(el('b', '', l[0])); t.appendChild(el('small', '', l[3])); a.appendChild(t); a.appendChild(el('strong', '', l[1])); box.appendChild(a); });
   }
 
+  // One line at the very top of the "worried" page, so help is there before any reading. The full list is further down.
+  function first(box) { var l = LINES[0], a = el('a', 'mt-l first'), t = el('span'); a.style.marginTop = '16px'; a.href = 'tel:' + l[2]; t.appendChild(el('b', '', 'Talk it through with MATES')); t.appendChild(el('small', '', 'Any hour. They\u2019ll help you help them')); a.appendChild(t); a.appendChild(el('strong', '', l[1])); box.appendChild(a); }
+
   /* ---------- the page. view = 'mate' (helping someone) or 'me' ---------- */
   function open(view) {
     var old = document.querySelector('.mt-o'); if (old) old.remove();
     var held = '', back = document.activeElement, o = el('div', 'mt-o'), w = o.appendChild(el('div', 'mt-w')); o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Help lines and helping a mate');
-    var h = w.appendChild(el('div', 'mt-h')); h.appendChild(el('h2', '', 'Look out for a mate')); var x = h.appendChild(el('button', 'mt-x', 'Close')); x.type = 'button';
+    var h = w.appendChild(el('div', 'mt-h')); h.appendChild(el('h2', '', 'You\u2019re not on your own')); var x = h.appendChild(el('button', 'mt-x', 'Close')); x.type = 'button';
     function shut() { o.remove(); document.documentElement.style.overflow = held; if (back && back.focus) back.focus({ preventScroll: true }); }
     x.addEventListener('click', shut); o.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
     var z = w.appendChild(el('a', 'mt-000')); z.href = 'tel:000'; var zb = z.appendChild(el('b')), zt = z.appendChild(el('span'));
     var tabs = w.appendChild(el('div', 'mt-tabs')), body = w.appendChild(el('div')); tabs.setAttribute('role', 'tablist');
-    var T = [['mate', 'Worried about a mate'], ['me', 'Doing it tough']].map(function (t) { var b = tabs.appendChild(el('button', '', t[1])); b.type = 'button'; b.setAttribute('role', 'tab'); b.addEventListener('click', function () { draw(t[0]); }); return b; });
+    var T = [['mate', 'I\u2019m worried about someone'], ['me', 'I\u2019m doing it tough']].map(function (t) { var b = tabs.appendChild(el('button', '', t[1])); b.type = 'button'; b.setAttribute('role', 'tab'); b.addEventListener('click', function () { draw(t[0]); }); return b; });
     function draw(v) {
       T[0].setAttribute('aria-selected', v === 'mate'); T[1].setAttribute('aria-selected', v === 'me'); body.innerHTML = '';
       zb.textContent = v === 'mate' ? 'Someone in danger? Call 000' : 'In danger right now? Call 000'; zt.textContent = 'On site, call it in on the emergency channel as well.' + (v === 'mate' ? ' Stay with them.' : '');
       if (v === 'mate') {
-        lines(body); body.appendChild(el('h3', '', 'How to help')); var ul = body.appendChild(el('ul', 'mt-s'));
+        first(body); body.appendChild(el('h3', '', 'How do I help?')); var ul = body.appendChild(el('ul', 'mt-s'));
         MATE.forEach(function (m) { var li = ul.appendChild(el('li')); li.appendChild(el('b', '', m[0])); li.appendChild(document.createTextNode(m[1])); });
         body.appendChild(el('h3', '', 'Not sure how to start? Send this'));
-        body.appendChild(msg('Hey mate, haven\u2019t seen much of you this swing. Want to grab dinner tonight?')); body.appendChild(msg('You\u2019ve been on my mind. How are you really going?'));
+        body.appendChild(msg('Hey mate, haven\u2019t seen much of you this swing. Want to grab dinner tonight?')); body.appendChild(msg('You\u2019ve been on my mind. How are you really going?')); lines(body);
       } else {
         var p = body.appendChild(el('p')); p.style.marginTop = '20px'; p.appendChild(el('b', '', 'You don\u2019t have to sort this out on your own.'));
         body.appendChild(el('p', '', 'If you\u2019re thinking about suicide, or you don\u2019t feel safe, call 000 or Lifeline on 13 11 14 now. Tell someone near you as well, like a roomie, your supervisor or camp reception, and ask them to stay with you.'));
@@ -107,8 +110,8 @@
   /* ---------- ways in ---------- */
   function button(cls, words) { var b = el('button', cls, words); b.type = 'button'; b.addEventListener('click', function () { open(); }); return b; }
   var under = document.querySelector('.wd-poster') || document.getElementById('wsBar');
-  if (under) under.parentNode.insertBefore(button('mt-btn', 'Look out for a mate'), under.nextSibling);
-  var wrap = document.querySelector('.wrap'); if (wrap) wrap.appendChild(button('mt-foot', 'Doing it tough, or worried about a mate? Help lines'));
+  if (under) under.parentNode.insertBefore(button('mt-btn mt-w1', 'I\u2019m worried about someone'), under.nextSibling);
+  var wrap = document.querySelector('.wrap'); if (wrap) wrap.appendChild(button('mt-foot', 'Doing it tough, or worried about someone? Help lines'));
   window.seMates.link = function () { return button('mt-foot', 'Help lines (always free)'); };
   var lock = document.querySelector('.pw-card'); if (lock) lock.appendChild(window.seMates.link());   // paywall.js runs first; if the lock comes up later it asks for this itself
 })();

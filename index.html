@@ -2,11 +2,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shift Engine: roster app for FIFO and shift workers</title>
 <!-- 23 Dec 2026: "Send to a mate" links used to arrive with no picture or words. These fill the preview card. -->
-<meta name="description" content="Your whole swing on one tyre: days, nights and home up to 2 years out, plus pay, tickets, gym and tucker. Built by a Bowen Basin operator.">
+<meta name="description" content="Your whole swing on one tyre: days, nights and home up to 2 years out, plus pay, medical reminders, workouts and a meal plan. Built by a Bowen Basin operator.">
 <link rel="canonical" href="https://gjd1281.github.io/shift-engine/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Shift Engine">
 <meta property="og:title" content="Shift Engine: know if you're home that weekend">
-<meta property="og:description" content="Roster, pay, tickets, gym and tucker for shift workers. Built by a Bowen Basin operator. Free for 28 days.">
+<meta property="og:description" content="Roster, pay, medical reminders, workouts and a meal plan for shift workers. Built by a Bowen Basin operator. Free for 28 days.">
 <meta property="og:url" content="https://gjd1281.github.io/shift-engine/">
 <meta property="og:image" content="https://gjd1281.github.io/shift-engine/get/card.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -528,7 +528,7 @@
     <button role="tab" aria-selected="true" data-tab="roster">Roster</button>
     <button role="tab" aria-selected="false" data-tab="pay">Pay</button>
     <button role="tab" aria-selected="false" data-tab="log">Log</button>
-    <button role="tab" aria-selected="false" data-tab="fit">Fit</button><!-- 23 Dec 2026: gym + tucker, drawn by fit.js -->
+    <button role="tab" aria-selected="false" data-tab="fit">Fit</button><!-- 23 Dec 2026: Get moving + Meal plan, drawn by fit.js -->
     <button role="tab" aria-selected="false" data-tab="skills">Skills</button>
     <button role="tab" aria-selected="false" data-tab="docs">Docs</button>
     <button role="tab" aria-selected="false" data-tab="crib" id="cribTabBtn">Crib</button>
@@ -613,12 +613,16 @@
     </section>
 
     <section id="themeSec">
-      <h2>Colour scheme</h2>
+      <!-- 23 Dec 2026, Gavin: "this is the look!!!" -> the old colour schemes are retired. Hidden, not deleted, because other code reads them. -->
+      <div hidden>
+      
       <p class="hint">High Vis is built for reading in full sun; Pit Night and Cold Start are the easy ones on nights. Shift colours never change — only the backdrop does.</p>
       <div class="themes" id="themes"></div>
       <div class="subhead">Team colours</div>
       <p class="hint" style="margin-top:6px">Your side's colours on the backdrop and the wheel hub.</p>
       <div class="themes team" id="teamThemes"></div>
+      </div>
+      <h2>Start fresh</h2>
       <div class="rowbtns" style="margin-top:18px">
         <button class="ghost aBad" id="resetAll">Start over</button>
       </div>
@@ -755,6 +759,14 @@
   <div class="panel" id="tab-fit"></div>
 
   <div class="panel" id="tab-skills">
+    <!-- 23 Dec 2026, Gavin: "Make medicals a priority" -> this section moved to the top of the tab -->
+    <section id="ticketSec">
+      <h2>Medicals &amp; tickets</h2>
+      <p class="hint">Medicals sit at the top. Anything inside 60 days goes amber and anything past goes red, so a lapsed medical never costs you a swing.</p>
+      <div id="ticketList"></div>
+      <div class="rowbtns"><button class="ghost aDay" id="addTicket">Add a ticket</button></div>
+    </section>
+
     <section>
       <h2>What you run</h2>
       <div class="seg" role="group" style="margin-top:0">
@@ -769,13 +781,6 @@
       <h2>Hours on the seat</h2>
       <p class="hint">The number every application asks for and nobody can remember. Update it at the end of a swing.</p>
       <div id="hoursList"></div>
-    </section>
-
-    <section>
-      <h2>Tickets &amp; medicals</h2>
-      <p class="hint">Set your own dates. Anything inside 60 days goes amber, anything past goes red — so a lapsed medical never costs you a swing.</p>
-      <div id="ticketList"></div>
-      <div class="rowbtns"><button class="ghost aDay" id="addTicket">Add a ticket</button></div>
     </section>
 
     <section>
@@ -1401,8 +1406,8 @@
   let myMachines={};
   let multi=true;
   let tickets=[
+    {n:'Medical',            d:''},          // medicals first, everywhere
     {n:'Site induction',     d:''},
-    {n:'Medical',            d:''},
     {n:'Licence',            d:''},
     {n:'First aid & CPR',    d:''}
   ];
@@ -1460,9 +1465,16 @@
     if(days<=60)return {cls:'warn',txt:'due in '+days+' days',days};
     return {cls:'ok',txt:'current · '+days+' days left',days};
   }
+  function isMedical(t){return /medical|coal ?board|\bcbm\b|health assess/i.test(t.n)?1:0}
+  // For hud.js: the medical card on the Roster tab reads and sets the same date as the Skills tab
+  window.seTickets={
+    list:()=>tickets.map(t=>({n:t.n,d:t.d,medical:!!isMedical(t)})),
+    setMedical:d=>{let t=tickets.find(isMedical);if(!t){t={n:'Medical',d:''};tickets.unshift(t)}t.d=d;renderTickets();renderProfile();save()}
+  };
   function renderTickets(){
     const box=$('ticketList');box.innerHTML='';
-    tickets.forEach((t,i)=>{
+    // Medicals first, whatever order they were added in. data-i keeps each row tied to its own ticket.
+    tickets.map((t,i)=>({t,i})).sort((a,b)=>isMedical(b.t)-isMedical(a.t)||a.i-b.i).forEach(({t,i})=>{
       const st=ticketState(t.d);
       const row=document.createElement('div');
       row.className='tick';
@@ -2285,7 +2297,10 @@
   ready=true;
 
   // save on any change
-  document.addEventListener('input', save, true);
+  // After the field's own code has run, not before: until 23 Dec 2026 this saved the OLD value of a
+  // ticket date, and the new one only stuck on the next tap. Close the app in between and it was gone.
+  document.addEventListener('input', ()=>setTimeout(save,0), true);
+  addEventListener('pagehide', save);
   document.addEventListener('click', ()=>setTimeout(save,60), true);
 
   // offline support once hosted
@@ -2301,7 +2316,7 @@
 <script src="wheeldates.js?v=5"></script><script src="holidays.js?v=2"></script>
 <script src="wheelspin.js?v=3"></script><!-- 15 Dec 2026: spin the wheel to look ahead -->
 <script src="growth.js?v=3"></script>
-<script src="paywall.js?v=8"></script><!-- before hometools.js, which tells new people how long it is free -->
+<script src="paywall.js?v=9"></script><!-- before hometools.js, which tells new people how long it is free -->
 <script src="hometools.js?v=3"></script><!-- 23 Dec 2026: "Am I home?" + quick setup; after growth.js, wheelspin.js, holidays.js -->
 <script src="scenes.js?v=1"></script><script src="scenes2.js?v=1"></script>
 <script src="weather.js?v=1"></script>
@@ -2313,6 +2328,6 @@
      this phone. Off-site script: sw.js lets it straight through (never cached). -->
 <!-- data-events (15 Dec "Do all"): "Send to a mate" taps and Unlock (buy) taps, counted as events -->
 <script src="stats.js?v=5" data-funnel="shift-engine" data-title=".brand" data-events='{".gr-share":"se-send-to-mate",".pw-btn":"se-unlock-buy","#htOpen":"se-quick-setup-opened","#htYes":"se-quick-setup-done","#htSend":"se-am-i-home-sent","[data-sub=\"hell\"]":"se-crib-shift-from-hell","[data-sub=\"boss\"]":"se-crib-pit-boss",".wd-talk,.tk-classic":"se-talk","[data-tab=\"fit\"]":"se-fit",".tn-open":"se-music",".wd-poster":"se-poster"}'></script>
-<script src="worlds.js?v=2"></script><script src="fit.js?v=2"></script><script src="mates.js?v=2"></script><script src="talk.js?v=2"></script><script src="tunes.js?v=2"></script><script src="hud.js?v=1"></script><!-- 23 Dec 2026: the tyre, the worlds, poster maker. Last, so it can place everything above -->
+<script src="worlds.js?v=3"></script><script src="fit.js?v=3"></script><script src="mates.js?v=3"></script><script src="talk.js?v=3"></script><script src="tunes.js?v=3"></script><script src="hud.js?v=2"></script><!-- 23 Dec 2026: the tyre, the worlds, poster maker. Last, so it can place everything above -->
 <script data-goatcounter="https://duffsway.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 
