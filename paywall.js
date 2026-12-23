@@ -11,6 +11,14 @@
    EARLY BUYERS (19 Dec 2026): the trial strip has an "Already bought? Enter
           code" link, so people who pay DURING the trial can unlock right away
           (before this, the code box only showed once the trial was over).
+   NEW LOOK (23 Dec 2026, Gavin: "Incorporate trial period to new setup"):
+          the trial is now a proper card under the tyre: days left, the last free
+          day, and 28 wheel nuts that go dark one a day. It turns gold for the last
+          7 days and says what happens next, so nobody is surprised by the lock.
+          Trial LENGTH, PRICE and who is free did not change, and anyone already
+          part-way through keeps the days they have left.
+          window.seTrial tells hometools.js (setup), talk.js (Ask Dusty) where the
+          person is up to: { state, left, last } (state: trial, over, paid, founder).
    DORMANT UNTIL SET UP: does NOTHING while BUY_URL is empty. Switch on by
           filling BUY_URL (the Gumroad product link) and CODE_HASHES.
    CODES: Only SHA-256 hashes of unlock codes live here (this repo is public),
@@ -67,11 +75,16 @@
 
   /* ---------- who gets what ---------- */
   var stamp = read(FKEY);
-  if (!stamp || stamp.founder === true) return;                 // founder, or unknown (fail-safe)
-  if ((read(PKEY) || {}).pro === true) return;                  // already paid
+  if (!stamp || stamp.founder === true) { if (stamp) window.seTrial = { state: 'founder' }; return; }   // founder, or unknown (fail-safe)
+  if ((read(PKEY) || {}).pro === true) { window.seTrial = { state: 'paid' }; return; }                  // already paid
   if (typeof stamp.since !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(stamp.since)) return;
   var used = daysBetween(stamp.since, todayISO());
-  var left = TRIAL_DAYS - used;
+  var left = TRIAL_DAYS - used;                                 // counts today: 28 on the first day, 1 on the last
+  // Last free day = start + 27. new Date(y,m,d+n), never +n*24h: daylight saving makes some days 23 hours
+  var s0 = stamp.since.split('-').map(Number), last = new Date(s0[0], s0[1] - 1, s0[2] + TRIAL_DAYS - 1);
+  var lastText = last.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, '');
+  var PRICE = PRICE_TEXT.split(',')[0];
+  window.seTrial = { state: left > 0 ? 'trial' : 'over', left: left, last: lastText, price: PRICE };
 
   /* ---------- styles (pw- prefix, theme variables with fallbacks) ---------- */
   var css = document.createElement('style');
@@ -94,7 +107,13 @@
     '.pw-row input{flex:1;width:0;min-width:0;box-sizing:border-box;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line,#444);' +
       'background:var(--surface-2,#1d1a28);color:var(--text,#fff);text-transform:uppercase}' +
     '.pw-row button{flex:none;font:inherit;font-weight:700;padding:0 14px;border-radius:10px;border:1px solid var(--line,#444);background:var(--surface-2,#1d1a28);color:var(--text,#fff)}' +
-    '.pw-msg{min-height:20px;margin-top:10px;font-size:13px;color:#f08a8a}';
+    '.pw-msg{min-height:20px;margin-top:10px;font-size:13px;color:#f08a8a}' +
+    /* 23 Dec 2026: the trial card and the lock screen in the new look */
+    '.pw-strip{padding:14px 16px;border-radius:14px;font-size:15px;line-height:1.35;color:var(--text,#fff)}.pw-strip.soon{border:2px solid #f5c542;padding:13px 15px}' +
+    '.pw-left{flex:1 1 150px;min-width:0}.pw-left b{display:block;font-size:20px;line-height:1.2}.pw-left small{display:block;margin-top:3px;font-size:14px;color:var(--muted,#aaa)}' +
+    '.pw-strip .pw-btn{padding:13px 16px;font-size:15px}.pw-nuts{display:flex;gap:2px;width:100%}.pw-nuts i{flex:1 1 0;max-width:15px;aspect-ratio:1;background:var(--line,#444);clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)}.pw-nuts i.on{background:#f5c542}' +
+    '.pw-link{font-size:14px!important;min-height:40px}.pw-over{background:rgba(8,6,14,.72);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);overflow:auto}.pw-card{margin:auto;font-size:16px}.pw-over .pw-card h2{border:0;padding:0;font-size:27px!important;color:var(--text,#fff)!important}.pw-over .pw-card p{font-size:16px;color:var(--text,#fff)}' +
+    '.pw-card ul{margin:0 0 18px;padding:0;list-style:none;font-size:15.5px;line-height:1.4}.pw-card li{padding:9px 0;border-top:1px solid var(--line,#333)}@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.pw-over{background:rgba(8,6,14,.96)}}';
   document.head.appendChild(css);
 
   /* ---------- unlock-code box (used on both the strip and the lock card) ---------- */
@@ -118,15 +137,19 @@
     return wrap;
   }
 
-  /* ---------- during the trial: a slim countdown strip under the growth row ---------- */
+  /* ---------- during the trial: the countdown card (worlds.js puts it straight under the tyre) ---------- */
   function showStrip() {
     var strip = document.createElement('div');
-    strip.className = 'pw-strip';
-    strip.innerHTML = '<div class="pw-left"><span>Free trial: <b>' + left + ' day' + (left === 1 ? '' : 's') + ' left</b></span></div>';
+    var soon = left <= 7, nuts = '';
+    for (var i = 0; i < TRIAL_DAYS; i++) nuts += '<i' + (i < left ? ' class="on"' : '') + '></i>';   // one wheel nut per day left
+    strip.className = 'pw-strip' + (soon ? ' soon' : '');
+    strip.innerHTML = '<div class="pw-left"><span>Free trial <b>' + (left === 1 ? 'Last day' : left + ' days left') + '</b></span><small>' +
+      (soon ? 'Free to the end of ' + lastText + '. After that it\u2019s ' + PRICE + ', once, to keep it.' : 'Everything\u2019s unlocked to the end of ' + lastText + '.') + '</small></div>';
     var buy = document.createElement('a');
     buy.className = 'pw-btn'; buy.href = BUY_URL; buy.target = '_blank'; buy.rel = 'noopener';
-    buy.textContent = 'Unlock ' + PRICE_TEXT.split(',')[0];
+    buy.textContent = 'Keep it for ' + PRICE;
     strip.appendChild(buy);
+    var row = document.createElement('div'); row.className = 'pw-nuts'; row.setAttribute('aria-hidden', 'true'); row.innerHTML = nuts; strip.appendChild(row);
 
     // Already paid? Tap to open the code box inside the strip. Class is pw-link, NOT
     // pw-btn, because stats.js counts every .pw-btn tap as a "buy" tap.
@@ -144,7 +167,7 @@
       link.setAttribute('aria-expanded', String(!more.hidden));
       if (!more.hidden) more.querySelector('input').focus();
     });
-    strip.querySelector('.pw-left').appendChild(link); strip.appendChild(more);
+    strip.appendChild(link); strip.appendChild(more);
     var after = document.querySelector('.gr-wrap') || document.querySelector('header');
     if (after && after.parentNode) after.parentNode.insertBefore(strip, after.nextSibling);
   }
@@ -155,13 +178,19 @@
     over.className = 'pw-over';
     over.setAttribute('role', 'dialog'); over.setAttribute('aria-modal', 'true');
     over.innerHTML = '<div class="pw-card">' +
-      '<h2>Your free trial\'s done</h2>' +
-      '<p>Hope Shift Engine earned its spot on your home screen. Unlock it for good and keep your roster, pay checks, tickets and docs. Everything you\'ve saved is still here.</p>' +
+      '<h2>That\u2019s your 28 days</h2>' +
+      '<p>Hope Shift Engine earned its spot on your home screen. Pay once and it\u2019s yours for good. No subscription.</p>' +
+      '<ul><li>Your roster, pay, tickets and docs are still here, right where you left them</li><li>Every mode, the poster maker and Ask Dusty</li><li>Gym and tucker, music and the crib games</li></ul>' +
       '<a class="pw-btn" target="_blank" rel="noopener"></a>' +
       '<p style="margin:14px 0 0">Bought it? Your unlock code is on your receipt.</p></div>';
     var buy = over.querySelector('.pw-btn');
-    buy.href = BUY_URL; buy.textContent = 'Unlock for ' + PRICE_TEXT;
-    over.querySelector('.pw-card').appendChild(codeBox(function () { over.remove(); }));
+    buy.href = BUY_URL; buy.textContent = 'Keep it for ' + PRICE + ', once';
+    // Nothing behind the card can be tapped, tabbed to or read out while it's up. Pages added
+    // later (the help lines) still work, because they aren't in this list.
+    var behind = Array.prototype.filter.call(document.body.children, function (e) { return !/^(SCRIPT|STYLE)$/.test(e.tagName); });
+    function open() { behind.forEach(function (e) { e.inert = false; }); document.documentElement.style.overflow = ''; over.remove(); }
+    behind.forEach(function (e) { e.inert = true; }); document.documentElement.style.overflow = 'hidden';
+    over.querySelector('.pw-card').appendChild(codeBox(open));
     document.body.appendChild(over);
   }
 

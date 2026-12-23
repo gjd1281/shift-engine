@@ -120,6 +120,8 @@
     if (F && /\b(gym|train(ing)?|work ?out|exercise|weights|lift|stretch)\b/.test(q)) { x = F.plan(); return { say: x.head + '. ' + x.words, open: function () { F.show('gym'); shut(); } }; }
     if (F && /\b(eat|food|tucker|hungry|starving|dinner|lunch|breakfast|snack|crib|meal|diet|nutrition\w*)\b/.test(q)) { x = F.meal(); return { say: x[0] + ': ' + x[1].toLowerCase() + '. ' + x[2], open: function () { F.show('tucker'); shut(); } }; }
 
+    /* --- the free trial --- */
+    if (window.seTrial && /\b(trial|unlock|subscri\w*|price|cost)\b/.test(q)) { x = window.seTrial; return { say: x.state === 'founder' ? 'You\u2019re Founding Crew, so it\u2019s free for life on this phone.' : x.state === 'paid' ? 'It\u2019s paid for and yours for good. No subscription.' : (x.left === 1 ? 'Today\u2019s your last free day.' : 'You\u2019ve got ' + x.left + ' days left. Everything\u2019s free to the end of ' + x.last + '.') + ' After that it\u2019s ' + x.price + ', once, to keep it.' }; }
     if (window.seTunes && /\b(music|song|songs|tunes|playlist|spotify|radio)\b/.test(q)) return { say: 'Pick something and I\u2019ll open it in your music app.', open: function () { shut(); window.seTunes.open(); } };
 
     /* --- pay, tickets, weather --- */

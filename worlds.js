@@ -179,7 +179,7 @@
   var home = {}; ['.pw-strip', '.gr-wrap'].forEach(function (c) { var e = document.querySelector(c); if (e) home[c] = { e: e, p: e.parentNode, n: e.nextSibling }; });
   function place() {
     var on = mode !== 'classic', f = $('fatigue');
-    Object.keys(home).forEach(function (c) { var h = home[c]; if (!h.e.isConnected) return; if (on) posterBtn.parentNode.insertBefore(h.e, posterBtn.nextSibling); else h.p.insertBefore(h.e, h.p.querySelector(':scope>nav')); });
+    Object.keys(home).forEach(function (c) { var h = home[c]; if (!h.e.isConnected) return; if (on) posterBtn.parentNode.insertBefore(h.e, c === '.pw-strip' ? posterBtn : posterBtn.nextSibling); else h.p.insertBefore(h.e, h.p.querySelector(':scope>nav')); });   // the trial card goes first, straight under the tyre
     if (f) { if (on) posterBtn.parentNode.insertBefore(f, posterBtn.nextSibling); else roster.insertBefore(f, head); }   // "Before you drive" stays right under the tyre
     var bar = document.querySelector('.ht-bar'); if (bar && on) roster.insertBefore(bar, head);
   }

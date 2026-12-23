@@ -157,7 +157,8 @@
 
   var bar = null, choice = -1, spot = -1;
   function buildBar() {
-    bar = el('div', 'ht-bar', '<div class="ht-top"><span><b>This is a sample roster.</b><br>Pick yours, then tap today.</span>' +
+    var T = window.seTrial || {}, free = T.state === 'trial' && T.left === 28 ? '<br>Everything\u2019s free for 28 days. No card needed.' : '';   // paywall.js loads first
+    bar = el('div', 'ht-bar', '<div class="ht-top"><span><b>This is a sample roster.</b><br>Pick yours, then tap today.' + free + '</span>' +
       '<button type="button" class="ht-btn" id="htOpen">Set mine</button></div><div id="htBody" hidden></div>');
     ringbox.parentNode.insertBefore(bar, ringbox);
     bar.querySelector('#htOpen').addEventListener('click', function () {
@@ -209,11 +210,18 @@
     yes.addEventListener('click', function () {
       var back = document.querySelector('#wsBar button'); if (back) back.click();   // wheel spun away? bring it back to today
       confirmed(); R.set(choice, spot);                // nothing is saved until this tap
-      if (bar) { bar.remove(); bar = null; } window.scrollTo(0, 0);
+      if (bar) { bar.remove(); bar = null; } window.scrollTo(0, 0); welcome();
       var standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
       if (!standalone) R.install();                      // already on the home screen? no need to nag
     });
     row.appendChild(el('span', 'ht-note', 'Not right? Tap another square.')).style.alignSelf = 'center';
+  }
+
+  // Roster's in: say once, plainly, how long it's free for. Only for people on the trial.
+  function welcome() {
+    var T = window.seTrial || {}; if (T.state !== 'trial') return;
+    var w = el('div', 'ht-bar', '<div class="ht-top"><span><b>You\u2019re set.</b><br>Everything\u2019s free to the end of ' + T.last + '. Your roster stays on this phone.</span><button type="button" class="ht-btn">Got it</button></div>');
+    w.querySelector('button').addEventListener('click', function () { w.remove(); }); var at = document.querySelector('.wd-head') || ringbox; at.parentNode.insertBefore(w, at);
   }
 
   /* ---------- keep both in step with the roster ---------- */
