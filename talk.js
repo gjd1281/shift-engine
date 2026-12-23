@@ -120,6 +120,8 @@
     if (F && /\b(gym|train(ing)?|work ?out|exercise|weights|lift|stretch)\b/.test(q)) { x = F.plan(); return { say: x.head + '. ' + x.words, open: function () { F.show('gym'); shut(); } }; }
     if (F && /\b(eat|food|tucker|hungry|starving|dinner|lunch|breakfast|snack|crib|meal|diet|nutrition\w*)\b/.test(q)) { x = F.meal(); return { say: x[0] + ': ' + x[1].toLowerCase() + '. ' + x[2], open: function () { F.show('tucker'); shut(); } }; }
 
+    if (window.seTunes && /\b(music|song|songs|tunes|playlist|spotify|radio)\b/.test(q)) return { say: 'Pick something and I\u2019ll open it in your music app.', open: function () { shut(); window.seTunes.open(); } };
+
     /* --- pay, tickets, weather --- */
     if (/\b(pay|paid|earn|money|wage|gross|make this)\b/.test(q)) {
       p = $('cycleAmt'); x = p ? p.textContent.trim() : ''; if (!+(($('rate') || {}).value || 0)) return { say: 'Put your hourly rate in on the Pay tab and I can tell you.', open: tab('pay') };
@@ -205,7 +207,7 @@
     function vl() { v.textContent = read(VOICE) === '0' ? 'Voice off' : 'Voice on'; } vl(); v.addEventListener('click', function () { write(VOICE, read(VOICE) === '0' ? '1' : '0'); vl(); hush(); }); x.addEventListener('click', shut);
     o.addEventListener('click', function (e) { if (e.target === o) shut(); }); o.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
     parts.log = b.appendChild(el('div', 'tk-log')); parts.log.setAttribute('aria-live', 'polite');
-    var c = b.appendChild(el('div', 'tk-c')); ['When am I home?', 'Am I home this weekend?', 'Next night shift?', 'Am I home at Easter?', 'What should I eat?', 'Gym today?', 'Tell me a joke', 'I\u2019m worried about a mate'].forEach(function (t) { var k = c.appendChild(el('button', '', t)); k.type = 'button'; k.addEventListener('click', function () { ask(t); }); });
+    var c = b.appendChild(el('div', 'tk-c')); ['When am I home?', 'Am I home this weekend?', 'Next night shift?', 'Am I home at Easter?', 'What should I eat?', 'Gym today?', 'Play some music', 'Tell me a joke', 'I\u2019m worried about a mate'].forEach(function (t) { var k = c.appendChild(el('button', '', t)); k.type = 'button'; k.addEventListener('click', function () { ask(t); }); });
     var f = b.appendChild(el('form', 'tk-f')); parts.inp = f.appendChild(el('input')); parts.inp.type = 'text'; parts.inp.autocomplete = 'off'; parts.inp.setAttribute('aria-label', 'Your question'); parts.inp.enterKeyHint = 'send'; parts.mic = f.appendChild(el('button', 'tk-mic')); parts.mic.type = 'button';
     parts.inp.addEventListener('input', swap); f.addEventListener('submit', function (e) { e.preventDefault(); ask(parts.inp.value); });
     parts.mic.addEventListener('click', function () { if (rec) { stop(); return; } if (parts.inp.value.trim()) ask(parts.inp.value); else if (noMic) parts.inp.focus(); else listen(); });

@@ -109,6 +109,7 @@
     now.appendChild(el('small', '', names[kind(0)] + ' today')); now.appendChild(el('b', '', p.head)); now.appendChild(el('p', '', p.words));
     if (p.s && !ses) now.appendChild(btn('fx-b', 'Start ' + SES[p.s].n.toLowerCase().replace('session a', 'session A').replace('session b', 'session B'), function () { start(p.s); }));
     box.appendChild(el('p', 'fx-n', (n ? n + (n === 1 ? ' session' : ' sessions') + ' in the last 7 days.' : 'Nothing logged in the last 7 days.') + ' Aim for 2.'));
+    if (window.seTunes && !document.body.classList.contains('viewmode')) box.appendChild(btn('fx-b tn-open', 'Gym music', function () { window.seTunes.open(); }));
     if (ses) { session(); return; }
     box.appendChild(el('h2', '', 'Or pick one')); var g = box.appendChild(el('div', 'fx-row'));
     Object.keys(SES).forEach(function (k) { var b = g.appendChild(btn('fx-pick', '', function () { start(k); })); b.appendChild(el('b', '', SES[k].n)); b.appendChild(document.createTextNode(SES[k].w)); });
