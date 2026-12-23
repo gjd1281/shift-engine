@@ -21,6 +21,11 @@
          TEST: compare get-open-app taps / page visitors with that 2 in 31.
          get/wheel-spin.mp4 + wheel-poster.jpg = recorded from the app with
          its built-in sample roster (no one's real roster or photo).
+  23 DEC 2026: new look went live, so every picture and the clip were retaken from the
+         new version (tyre-spin.mp4 + tyre-poster.jpg: the tyre in three modes, made-up
+         roster date, no photo), and the newest features moved to the top. Headline and
+         buttons NOT touched, so the button test above still reads clean.
+         wheel-spin.mp4 / wheel-poster.jpg are the old clip, no longer used.
   EDIT:  Price/trial wording lives in the "DEAL" section only. If the price
          in paywall.js / Gumroad changes, change it here too.
   ============================================================================
@@ -70,8 +75,8 @@ h1 .g{display:block;background:linear-gradient(90deg,var(--day),#ff5fa2,var(--ni
 footer{padding-bottom:110px!important}
 
 /* ===== WHEEL CLIP: the spin, straight under the main button ===== */
-.clip{margin:0 auto 26px;max-width:400px;text-align:center}
-.clip video{width:100%;aspect-ratio:624/646;display:block;border-radius:22px;border:1px solid var(--line);background:var(--card)}
+.clip{margin:0 auto 26px;max-width:320px;text-align:center}
+.clip video{width:100%;aspect-ratio:624/1056;display:block;border-radius:22px;border:1px solid var(--line);background:var(--card)}
 .clip p{margin:10px 0 0;font-size:15px;color:#d9d3e6}
 
 /* ===== SCREENSHOTS: sideways swipe on phones ===== */
@@ -115,13 +120,14 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:22px 0 34px;colo
        phone refuses (Low Power Mode can), the script at the foot of the page
        adds a play button; until then the poster shows the finished spin. -->
   <div class="clip">
-    <video id="spin" src="wheel-spin.mp4" poster="wheel-poster.jpg" autoplay muted loop playsinline preload="metadata"
-      aria-label="The roster wheel being spun ahead to Saturday 20 February 2027, which shows as a home day"></video>
-    <p>Spin the wheel. See if you're on days, nights or home.</p>
+    <video id="spin" src="tyre-spin.mp4" poster="tyre-poster.jpg" autoplay muted loop playsinline preload="metadata"
+      aria-label="The roster, drawn as a haul truck tyre, being spun ahead through day shifts, night shifts and days at home in three different looks"></video>
+    <p>Spin the tyre. See if you're on days, nights or home.</p>
   </div>
 
   <!-- ===================== SCREENSHOTS ===================== -->
   <div class="shots" aria-label="Screenshots">
+    <div class="shot"><img src="shot-fit.jpg" alt="Fit tab showing today's gym plan for a day shift" loading="lazy"><p>Gym and tucker, matched to your shift</p></div>
     <div class="shot"><img src="shot-pay.jpg" alt="Pay screen showing gross pay per cycle" loading="lazy"><p>Pay forecast per cycle and per year</p></div>
     <div class="shot"><img src="shot-skills.jpg" alt="Skills screen with machines and tickets" loading="lazy"><p>Machines, tickets and your resume</p></div>
     <div class="shot"><img src="shot-crib.jpg" alt="Crib tab with Load the Trucks, Shift From Hell and Pit Boss" loading="lazy"><p>Three games for crib</p></div>
@@ -130,6 +136,12 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:22px 0 34px;colo
   <!-- ===================== FEATURES ===================== -->
   <h2>What it does</h2>
   <div class="feat">
+    <!-- newest first (23 Dec 2026) -->
+    <div class="f"><b>🎬 Pick your movie</b><span>Your roster on a haul truck tyre, in Camp Life, Monster Movie, Outback Western and more. Make a poster of it to send home.</span></div>
+    <div class="f"><b>🏋️ Gym and tucker</b><span>What to train and what to eat, matched to days, nights, travel or home.</span></div>
+    <div class="f"><b>🎙️ Ask Dusty</b><span>"Am I home at Easter?" Ask it out loud or type it, and he'll check your roster.</span></div>
+    <div class="f"><b>🎵 Music</b><span>One tap to Spotify, Apple Music or YouTube Music for the drive and the gym.</span></div>
+    <div class="f"><b>🤝 Look out for a mate</b><span>What to say, what to do and who to ring, day or night. Always free, even after the trial.</span></div>
     <div class="f"><b>❤️ Add your why</b><span>Put a photo of whoever you do it for in the middle of the wheel.</span></div>
     <div class="f"><b>🩺 Medical countdown</b><span>Set the date your medical or tickets run out. It counts down the days and goes amber inside 60.</span></div>
     <div class="f"><b>⛅ Your town's weather</b><span>With a bit of cheek, depending on whether you're home or at work.</span></div>
