@@ -53,7 +53,7 @@
   var PKEY = 'ultimate-shift-engine.pro';    // set to {pro:true,at:'YYYY-MM-DD'} once unlocked
 
   if (!BUY_URL) return;                                         // dormant
-  if (document.body.classList.contains('viewmode')) return;     // mate viewing a shared roster
+  var viewing = document.body.classList.contains('viewmode');   // looking at a roster someone shared
 
   /* ---------- helpers ---------- */
   function read(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -128,7 +128,7 @@
       if (!window.crypto || !crypto.subtle) { msg.textContent = 'This browser can\'t check codes. Open the app in Safari.'; return; }
       sha256Hex(code).then(function (h) {
         if (CODE_HASHES.indexOf(h) === -1) { msg.textContent = 'That code didn\'t match. Check it and try again.'; return; }
-        write(PKEY, { pro: true, at: todayISO() });
+        write(PKEY, { pro: true, at: todayISO() }); window.seTrial = { state: 'paid' };   // Ask Dusty reads this
         onDone();
       });
     }
@@ -188,11 +188,19 @@
     // Nothing behind the card can be tapped, tabbed to or read out while it's up. Pages added
     // later (the help lines) still work, because they aren't in this list.
     var behind = Array.prototype.filter.call(document.body.children, function (e) { return !/^(SCRIPT|STYLE)$/.test(e.tagName); });
-    function open() { behind.forEach(function (e) { e.inert = false; }); document.documentElement.style.overflow = ''; over.remove(); }
+    var page = document.querySelector('.wrap'); if (page) page.style.visibility = 'hidden';   // blurred words could still be read, so only the painted scene shows
+    function open() { if (page) page.style.visibility = ''; behind.forEach(function (e) { e.inert = false; }); document.documentElement.style.overflow = ''; over.remove(); }
     behind.forEach(function (e) { e.inert = true; }); document.documentElement.style.overflow = 'hidden';
     over.querySelector('.pw-card').appendChild(codeBox(open));
+    if (window.seMates && window.seMates.link) over.querySelector('.pw-card').appendChild(window.seMates.link());   // the lock must never cut anyone off from the help lines
     document.body.appendChild(over);
   }
 
-  if (left > 0) showStrip(); else showLock();
+  // A shared roster opens for anyone, trial over or not: a partner may only ever want that. But once
+  // the trial's over it's just the roster, and "Make this roster mine" brings the lock back
+  // (index.html calls seRecheck). Before 23 Dec 2026 any shared link got round the lock.
+  if (viewing) {
+    window.seRecheck = function () { if ((read(PKEY) || {}).pro !== true) { document.body.classList.remove('se-over'); if (left > 0) showStrip(); else showLock(); } };
+    if (left <= 0) { document.body.classList.add('se-over'); css.textContent += 'body.se-over nav#mainNav,body.se-over .wd-talk,body.se-over .tk-classic,body.se-over .wd-poster{display:none!important}'; }
+  } else if (left > 0) showStrip(); else showLock();
 })();

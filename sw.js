@@ -36,7 +36,7 @@ var ASSETS = [
   './fonts/pit.woff2',
   './fonts/space.woff2',
   './fonts/monster.woff2',
-  './wheeldates.js?v=4',
+  './wheeldates.js?v=5',
   './holidays.js?v=2',
   './weather.js?v=1',
   './stats.js?v=5',

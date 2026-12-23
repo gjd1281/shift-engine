@@ -50,8 +50,8 @@
   /* ---------- the page ---------- */
   function open() {
     var old = document.querySelector('.tn-o'); if (old) old.remove();
-    var back = document.activeElement, d = load(), o = el('div', 'tn-o'), w = o.appendChild(el('div', 'tn-w')); o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Music');
-    function shut() { o.remove(); document.documentElement.style.overflow = ''; if (back && back.focus) back.focus({ preventScroll: true }); }
+    var held = '', back = document.activeElement, d = load(), o = el('div', 'tn-o'), w = o.appendChild(el('div', 'tn-w')); o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Music');
+    function shut() { o.remove(); document.documentElement.style.overflow = held; if (back && back.focus) back.focus({ preventScroll: true }); }
     var h = w.appendChild(el('div', 'tn-h')); h.appendChild(el('h2', '', 'Music')); var x = h.appendChild(btn('tn-b', 'Close', shut)); o.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
     var seg = w.appendChild(el('div', 'tn-seg')), list = w.appendChild(el('div')); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Your music app');
     APPS.forEach(function (a) { var b = seg.appendChild(btn('', a[1], function () { d.app = a[0]; save(d); draw(); })); b.dataset.a = a[0]; });
@@ -71,7 +71,7 @@
         d.own.push({ n: n.value.trim() || 'My playlist', u: url }); draw(save(d) ? 'Added.' : 'Added for now, but this browser is blocking storage, so it won\u2019t be here next time.');
       })); list.appendChild(say);
     }
-    draw(); document.body.appendChild(o); document.documentElement.style.overflow = 'hidden'; x.focus({ preventScroll: true });
+    draw(); document.body.appendChild(o); held = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden'; x.focus({ preventScroll: true });
   }
   window.seTunes = { open: open };
 

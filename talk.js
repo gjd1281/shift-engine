@@ -52,14 +52,14 @@
   // The day a question is about, or null
   function when(q) {
     var m, d, y, i; if (/day after tomorrow/.test(q)) return plus(today(), 2); if (/tomorrow/.test(q)) return plus(today(), 1); if (/\b(today|tonight|right now)\b/.test(q)) return today(); if (/yesterday/.test(q)) return plus(today(), -1);
-    y = (q.match(/\b(20\d\d)\b/) || [])[1];
+    y = (q.match(/\b(20\d\d)\b/) || [])[1] || (/\bnext year\b/.test(q) ? String(today().getFullYear() + 1) : undefined);
     for (i = 0; i < NAMED.length; i++) if (NAMED[i][0].test(q)) return y ? NAMED[i][1](+y) : soon(NAMED[i][1]);
     var mo = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
     if ((m = q.match(new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?(?: of)? ' + mo + '\\b'))) || (m = q.match(new RegExp('\\b' + mo + ' (?:the )?(\\d{1,2})(?:st|nd|rd|th)?\\b')))) {
       var dd = +(isNaN(m[1]) ? m[2] : m[1]), mm = MON.indexOf(isNaN(m[1]) ? m[1] : m[2]); d = function (yy) { return new Date(yy, mm, dd); };
       if (dd < 1 || dd > new Date(y ? +y : 2028, mm + 1, 0).getDate()) return null; return y ? d(+y) : soon(d);
     }
-    if ((m = q.match(/\b(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?\b/)) && +m[2] <= 12 && +m[2] > 0 && +m[1] > 0 && +m[1] <= 31) { var yr = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : 0; return yr ? new Date(yr, m[2] - 1, +m[1]) : soon(function (yy) { return new Date(yy, m[2] - 1, +m[1]); }); }   // day first, Australian way
+    if ((m = q.match(/\b(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?\b/)) && +m[2] <= 12 && +m[2] > 0 && +m[1] > 0 && +m[1] <= 31) { var yr = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : 0; if (+m[1] > new Date(yr || 2028, +m[2], 0).getDate()) return null; return yr ? new Date(yr, m[2] - 1, +m[1]) : soon(function (yy) { return new Date(yy, m[2] - 1, +m[1]); }); }   // day first, Australian way
     if ((m = q.match(/\bin (\d+|a|one|two|three|four|five|six) (day|week|month|sleep)/))) { var n = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 }[m[1]] || +m[1], t = today(); return m[2] === 'month' ? new Date(t.getFullYear(), t.getMonth() + n, t.getDate()) : plus(t, n * (m[2] === 'week' ? 7 : 1)); }
     if ((m = q.match(/\bthe (\d{1,2})(?:st|nd|rd|th)\b/)) && +m[1] >= 1 && +m[1] <= 31) return next(function (x) { return x.getDate() === +m[1]; });
     if ((m = q.match(/\b(next )?(sun|mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?)(?:day)?\b/))) { var w = DAY.indexOf(m[2].slice(0, 3)); d = next(function (x) { return x.getDay() === w; }, 1); return m[1] ? plus(d, 7) : d; }
@@ -70,24 +70,38 @@
      2. ANSWERS. Returns { say: words, open: function to run, quiet: true = never read aloud }
      ========================================================================== */
   var JOKES = ['Why did the haul truck knock off early? It was wheely tyred.', 'What\u2019s a night shift operator\u2019s favourite date? The one with their pillow.', 'My crib lid\u2019s gone missing. I\u2019m not blaming the new starter, but he\u2019s got two.', 'The camp gym has a great machine. It does chips, chocolate and soft drink.', 'I asked the dozer how it was going. It said it was being pushed around.', 'How do you know someone works seven on, seven off? Don\u2019t worry, they\u2019ll tell you.'], joke = 0;
-  // Struggling themselves / worried about someone. Checked before anything else, and kept wide on purpose.
-  var DANGER = /suicid|kill (my|him|her|them)sel|killing (my|him|her|them)sel|end(ing)? (it all|my life|his life|her life|their life)|(take|taking) (my|his|her|their) own life|(wants?|wanting|wanna|wish(es)?|going) (to )?(die|be dead)|wish i was(n'?t| not| dead)|better off (dead|without me)|(do|does|did)(n'?t| not) want to (be here|be alive|live|wake up)|no (reason|point) (to |in )?(live|living|going on|being here|anymore)|self.?harm|hurt(ing)? myself|can'?t go on\b/;
-  var TOUGH = /can'?t (cope|do this|take (it|this|much)|keep (doing|going))|not (ok|okay|coping|doing (so |too )?(good|well|great))|n'?t (ok|okay|coping)\b|struggl|depress|anxi|panic|hopeless|worthless|lonely|so alone|miserable|hate my (life|job)|doing it tough|burn(t|ed) out|breaking down|falling apart|mental health|help ?line|lifeline|beyond blue|need (some )?help\b|need (to talk|someone)|talk to someone|feel(ing)? (really |so |pretty )?(low|down|sad|shit|crap|terrible|awful|empty|numb)/;
+  // Struggling themselves / worried about someone. Checked before anything else, and kept WIDE on purpose:
+  // opening the help page when it wasn't needed costs a tap, missing someone could cost far more.
+  // 23 Dec 2026: rebuilt after the tester found plain cries for help that got a joke or a roster answer.
+  // plain() irons out no-apostrophe typing and common misspellings before any of these are tried.
+  function plain(q) {
+    return q.replace(/\bwan+a\b/g, 'want to').replace(/\bgon+a\b/g, 'going to').replace(/\b(do|does|did|is|was|are|would|could|should|have|has)nt\b/g, '$1n\'t').replace(/\bcant\b|\bcan not\b|\bcannot\b/g, 'can\'t').replace(/\bwont\b/g, 'won\'t').replace(/\bdo not\b/g, 'don\'t')
+      .replace(/\bi ?am\b|\bim\b/g, 'i\'m').replace(/\bi have\b|\bive\b/g, 'i\'ve').replace(/\blifes\b/g, 'life\'s').replace(/\bmy self\b/g, 'myself').replace(/\bsu[iy]?[csz]+[iy]?[csz]?[iy]?d(e|al|ed)?\b/g, 'suicid$1').replace(/\bdepr[ei]s+(ed|ion|ing)?\b/g, 'depress$1').replace(/\bstr[uo]g+[ae]?l(ing|ed|e)?\b/g, 'struggl$1').replace(/\banx[a-z]*|\baxiety\b/g, 'anxi');
+  }
+  var DANGER = new RegExp(['suicid', 'kill(ed|ing|s)? (my|him|her|them)sel', '\\bkms\\b', 'end(ed|ing)? (it all|my life|his life|her life|their life|things)', '(want|wants|wanted|wanting|going|ready|about|try|tried|trying|think|thinking|talk|talks|talking|plan|planning|feel like|threaten\\w*)( to| of| about)? (just )?end(ing)? it\\b', 'want (it|this) (all |just )?(to )?(end|stop|be over)', '(take|taking|took|taken) (my|his|her|their) (own )?life',
+    '(want|wants|wanted|wanting|wish|wishes|going|rather|ready)( to| i was| i were| he was| she was)? (die|be dead|dead)\\b', 'better off (dead|without me)', '(don\'t|doesn\'t|didn\'t) want to (be here|be alive|be around|live|wake up|exist|go on)', '(never|not|n\'t) wak(e|ing) up', '(never|not|n\'t) (been )?born', 'want(s)? to disappear', '(reason|point) (to|in|of|for) (live|living|life|going on|being here|being alive)|no (reason|point) anymore',
+    '(done|had enough|tired|sick|over|finished)( with| of)? (life|living|everything|being alive|being here|it all)\\b', 'life (is|\'s|isn\'t|ain\'t)?( not|n\'t)? ?worth', 'not worth living', '(no ?body|no ?one)( would|\'d| will| is going to|\'s going to)? miss me', '\\b(a|such a|just a) burden', '(no|can\'t see a|don\'t see a|can\'t see any) way out', 'end of (my|the|me) (rope|tether)', '(top|neck|cut|cutting|hurt|hurting|harm|harming|shoot|hang|do|off) (my|him|her|them)sel(f|ves)?', 'self.?harm', '\\boverdos', 'can\'t go on\\b',
+    '(run|ran|drive|driving|crash|crashing|roll) (my|the|this|a)? ?(ute|truck|car|dumpy)? ?(off (the|a) |into a (tree|pole))', 'jump(ing)? off (the|a) '].join('|'));
+  var TOUGH = new RegExp(['can\'t (cope|do this|take (it|this|much|any)|keep (doing|going)|stop crying)', '\\bcrying\\b', '(not|n\'t) (ok|okay|coping|myself|travelling|traveling|doing (so |too |real |very )?(good|well|great|flash))\\b', 'struggl', 'depress', '\\banxi', 'panic', 'hopeless', 'worthless', 'lonely', 'so alone', 'miserable', 'hate (my (life|job)|myself)', 'my life(\'s| is) (a joke|a mess|shit|crap|over|ruined|stuffed)', 'life sucks', '(no ?one|no ?body) (cares|gives a)', 'doing it (tough|hard)', '(dark|bad|rough) (place|patch|trot)', 'burn(t|ed) out', 'breaking (down|point)', 'falling apart', 'losing (it|my mind|the plot)',
+    'mental health', 'help ?line', 'lifeline', 'beyond blue', 'need (some |real )?help (?!with|find|work|set|read|on |to |in |us|chang|log|add|get)', '\\bhelp me (?!with|find|work|set|read|on |to |in |chang|log|add|get|pick|see)', 'need (to talk|someone)', 'talk to someone', 'feel(ing|s)? (really |so |pretty |a bit |very )?(low|down|sad|shit|crap|terrible|awful|empty|numb|like (shit|crap|rubbish|nothing|a failure|giving up))', 'had enough $'].join('|'));
+  // Someone has died. Not "is your mate in danger": they've lost them, and the lines are for the person asking too.
+  var LOSS = /\b(he|she|they|mate|friend|brother|sister|dad|mum|father|mother|son|daughter|wife|husband|partner|cousin|uncle|bloke|fella|workmate|someone|crew)\b.{0,28}(killed (him|her|them)sel|took (his|her|their) own life|(died|dead) (by|from) suicid|suicided|passed away)|lost .{0,24}suicid/;
   // Whose trouble is it? Someone can mention a mate or partner and still be talking about themselves.
-  var SELFD = /(kill|hurt|harm)(ing)? myself|(end|take|taking|ending) my (own )?life|\bi('?m| am|'?ve been| have been)? ?(just |really |only )?(want|wanna|wish|going|feel like|thinking|suicidal|can'?t go on|don'?t want to (be here|live|wake up))\b.{0,24}(die|dying|dead|suicid|end it|be here|live\b|wake up)?/;
-  var SELFT = /\bi('?m| am|'?ve been| have been| feel| felt| can'?t| cannot)\b.{0,30}(struggl|depress|anxi|not ok|not coping|cope|lonely|alone|low\b|down\b|sad\b|empty|numb|hopeless|worthless|miserable|go on\b|do this|take (it|this|much))/;
-  var WORRY = /(worried|concerned|worry|worrying) (about|that|my|for)\b|look out for|help a mate|check on/;
-  var PERSON = /\b(my|a|our) (best |good |old )?(mate|friend|wife|husband|partner|missus|girlfriend|boyfriend|son|daughter|brother|sister|roomie|roommate|workmate|supervisor|dad|mum|kid|crew)\b|\b(he|she|they|him|her|them)('?s|'?re)?\b/;
-  function whose(q) {                                       // 'me', 'mate' or '' when nothing sounds wrong
-    var d = DANGER.test(q), t = TOUGH.test(q);
-    if (d && SELFD.test(q)) return 'me'; if (WORRY.test(q)) return 'mate'; if (SELFT.test(q)) return 'me';
-    if ((d || t || /not (himself|herself|right)|gone quiet|really quiet/.test(q)) && PERSON.test(q)) return 'mate'; return d || t ? 'me' : '';
+  var SELFD = /(kill|hurt|harm|cut|top|neck|do|off|hang|shoot)(ing)? myself|\bkms\b|(end|take|taking|ending) my (own )?life|miss me\b|without me\b|\bi('m|'ve| was)?\b ?(\w+ ){0,3}?(want|wish|going|feel like|thinking|ready|tired|sick|done|over|had enough|suicid|can't go on|don't want|can't see|burden|a burden|disappear|overdos)\b/;
+  var SELFT = /\bi('m|'ve| feel| felt| can't)?\b.{0,30}(struggl|depress|anxi|not ok|n't ok|not coping|cope|crying|lonely|alone|low\b|down\b|sad\b|empty|numb|hopeless|worthless|miserable|go on\b|do this|hate|like (shit|crap|rubbish|nothing)|take (it|this|much))/;
+  var WORRY = /(worried|concerned|worry|worrying|scared) (about|that|my|for|he|she|they)\b|look out for|help a mate|check on|\bi (think|reckon|know|heard) (my|he|she|they|the|a|one)\b/;
+  var PERSON = /\b(my|a|our|one of the|the) (best |good |old |young )?(mates?|friend|wife|husband|partner|missus|girlfriend|boyfriend|son|daughter|brother|sister|roomie|roommate|workmate|supervisor|dad|mum|kid|kids|crew|bloke|fella|boys)\b|\b(he|she|they|him|her|them)('?s|'?re)?\b/;
+  function whose(q) {                                       // 'me', 'mate', 'loss' or '' when nothing sounds wrong
+    var d = DANGER.test(q), t = TOUGH.test(q); if (LOSS.test(q) && !/\bi('m)? (want|going)/.test(q)) return 'loss';
+    if (WORRY.test(q) && !/(kill|hurt|harm|top|neck|cut) myself|my own life/.test(q)) return 'mate'; if (d && SELFD.test(q)) return 'me'; if (SELFT.test(q) && (d || t)) return 'me';
+    if ((d || t || /(not|n't) (himself|herself|right|themselves)|gone quiet|really quiet/.test(q)) && PERSON.test(q)) return 'mate'; return d || t ? 'me' : '';
   }
   function mates(v) { return function () { if (window.seMates) window.seMates.open(v); }; }
 
-  function weekend(sat) {
-    var a = kind(sat), b = kind(plus(sat, 1)), n = long(sat) + ' and ' + long(plus(sat, 1)).split(' ')[0]; if (a === 'O' && b === 'O') return 'Yes. You\u2019re home both days, ' + n + '.';
-    if (a === 'O' || b === 'O') return 'Half of it. You\u2019re ' + ON[a] + ' ' + long(sat) + ' and ' + ON[b] + ' on the Sunday.'; return 'No. You\u2019re ' + (a === b ? ON[a] : ON[a] + ' then ' + ON[b]) + ', ' + n + '.';
+  // work = they asked "am I working", so home is a No and a shift is a Yes
+  function weekend(sat, work) {
+    var a = kind(sat), b = kind(plus(sat, 1)), n = long(sat) + ' and ' + long(plus(sat, 1)).split(' ')[0]; if (a === 'O' && b === 'O') return (work ? 'No' : 'Yes') + '. You\u2019re home both days, ' + n + '.';
+    if (a === 'O' || b === 'O') return 'Half of it. You\u2019re ' + ON[a] + ' ' + long(sat) + ' and ' + ON[b] + ' on the Sunday.'; return (work ? 'Yes' : 'No') + '. You\u2019re ' + (a === b ? ON[a] : ON[a] + ' then ' + ON[b]) + ', ' + n + '.';
   }
   function nextHome() {
     if (kind(today()) === 'O') { var e = next(function (d) { return kind(d) !== 'O'; }, 1); if (e && gap(e) === 1) return 'Today\u2019s your last day home. You\u2019re ' + ON[kind(e)] + ' tomorrow, ' + long(e) + '.'; return e ? 'You\u2019re home now. You\u2019ve got till ' + long(plus(e, -1)) + ', then you\u2019re ' + ON[kind(e)] + ' ' + long(e) + '.' : 'You\u2019re home, and I can\u2019t see any shifts coming up.'; }
@@ -105,10 +119,14 @@
     if (!q.trim()) return { say: 'Ask me when you\u2019re home, or when your next night shift is.' };
 
     /* --- people first --- */
-    m = whose(q);
+    var s = plain(q); m = whose(s);
+    if (m === 'loss') return { say: 'I\u2019m really sorry. That\u2019s a lot to carry, and you don\u2019t have to carry it on your own. These lines are there for you too, at any hour.', open: mates('me'), quiet: true };
     if (m === 'mate') return { say: 'Good on you for looking out for them. Here\u2019s how to start, and who to ring. If they\u2019re in danger, call 000 and stay with them.', open: mates('mate'), quiet: true };
-    if (m && DANGER.test(q)) return { say: 'I\u2019m glad you said that. I\u2019m only an app, and you deserve a real person right now. Call 000 if you\u2019re in danger, or Lifeline on 13 11 14. Tell someone near you too, and ask them to stay with you.', open: mates('me'), quiet: true };
+    if (m && DANGER.test(s)) return { say: 'I\u2019m glad you said that. I\u2019m only an app, and you deserve a real person right now. Call 000 if you\u2019re in danger, or Lifeline on 13 11 14. Tell someone near you too, and ask them to stay with you.', open: mates('me'), quiet: true };
     if (m) return { say: 'That sounds rough, and I\u2019m glad you said it. I\u2019m only an app, so here are real people you can talk to at any hour. MATES know this work: 1300 642 111.', open: mates('me'), quiet: true };
+
+    /* --- sloppy spelling of days, so the wrong day is never answered --- */
+    [[/\b(tom+or+ow|tommorow|tomorow|tmrw?|tomoz|2moro+w?)\b/g, 'tomorrow'], [/\b(chris+[ys]|chris+ie|cris+y|chrismas|chrismass|christmass|crismas|xmass)\b/g, 'christmas'], [/\bwe[nd]+[es]*s?day\b/g, 'wednesday'], [/\bsat[eu]?r?d[ae]?y\b/g, 'saturday'], [/\bth[ur]+[rsu]*day\b/g, 'thursday'], [/\btu[es]*day\b/g, 'tuesday'], [/\bfir?day\b/g, 'friday'], [/\bsundy\b/g, 'sunday'], [/\bfeb[ru]*ary\b/g, 'february'], [/\bthis (arvo|afternoon|morning)\b/g, 'today']].forEach(function (r) { q = q.replace(r[0], r[1]); });
 
     /* --- things to do --- */
     var world = window.seWorlds; m = q.match(/\b(camp|sauce|space|monster|goanna|pit|waste ?land|western|cowboy|classic)\b/);
@@ -117,7 +135,7 @@
 
     /* --- gym and food --- */
     var F = window.seFit;
-    if (F && /\b(gym|train(ing)?|work ?out|exercise|weights|lift|stretch)\b/.test(q)) { x = F.plan(); return { say: x.head + '. ' + x.words, open: function () { F.show('gym'); shut(); } }; }
+    if (F && /\b(gym|training|train today|workout|work out(?! (if|when|how|what|whether|my|the|which))|exercise|weights|stretch)\b/.test(q)) { x = F.plan(); return { say: x.head + '. ' + x.words, open: function () { F.show('gym'); shut(); } }; }
     if (F && /\b(eat|food|tucker|hungry|starving|dinner|lunch|breakfast|snack|crib|meal|diet|nutrition\w*)\b/.test(q)) { x = F.meal(); return { say: x[0] + ': ' + x[1].toLowerCase() + '. ' + x[2], open: function () { F.show('tucker'); shut(); } }; }
 
     /* --- the free trial --- */
@@ -138,26 +156,41 @@
     if (/\b(weather|rain|hot|storm|temperature|umbrella)\b/.test(q)) { p = document.querySelector('.wx-line'); return { say: p && p.textContent ? p.textContent : 'Pick your town on the weather card under the wheel, then ask me again.' }; }
 
     /* --- roster --- */
+    var work = /\b(work|working|away|rostered)\b|\b(am i|will i be|are we) on\b(?! (holiday|leave))/.test(q) && !/\b(home|off|free)\b/.test(q);
+    if (/\bdays? off\b/.test(q) && !/\bhow many\b/.test(q) && !when(q.replace(/\bnext days?\b/, ' '))) return { say: nextHome() };
+    if (/\b(finish|finishing|last|end|done with|off)\b.*\b(nights?|days|day shifts?|swing)\b/.test(q) && !/\bday off\b|\bnext\b/.test(q)) {   // "when do I finish nights?" is the END of the run, not the next one
+      x = /night/.test(q) ? 'N' : /swing/.test(q) ? '' : 'D'; p = function (z) { var k = kind(z); return x ? k === x : k !== 'O'; }; d = next(p); m = d && next(function (z) { return !p(z); }, gap(d));
+      if (m) { d = plus(m, -1); return { say: 'Your last ' + (x === 'N' ? 'night shift' : x ? 'day shift' : 'day of the swing') + ' is ' + long(d) + (gap(d) ? '' : ', today') + '. The next day you\u2019re ' + ON[kind(m)] + '.', day: d }; }
+    }
+    if ((m = q.match(/\b(?:in|during|for|all of) (january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\b/)) && !/\d{1,2}(st|nd|rd|th)?\b(?! ?0)/.test(q.replace(/\b20\d\d\b/, ''))) {   // a whole month: count the days home
+      var mi = MON.indexOf(m[1].slice(0, 3)), t1 = today(), yy = +((q.match(/\b(20\d\d)\b/) || [])[1] || (/next year/.test(q) || mi < t1.getMonth() ? t1.getFullYear() + 1 : t1.getFullYear())), len = new Date(yy, mi + 1, 0).getDate(), cnt = 0, f1 = null;
+      for (var k1 = 1; k1 <= len; k1++) { d = new Date(yy, mi, k1); if (kind(d) === 'O') { cnt++; if (!f1 && d >= t1) f1 = d; } }
+      return { say: 'In ' + new Date(yy, mi, 1).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' }) + ' you\u2019re home ' + num(cnt, 'day') + ' out of ' + len + '.' + (f1 ? ' The first is ' + long(f1) + '.' : ''), day: f1 };
+    }
     if (/\bhow many\b.*\b(shift|night|day shift|swing|cycle)/.test(q) && !/sleep|till|until|off\b|home/.test(q)) { p = RO.get().pattern.split(''); x = function (k) { return p.filter(function (c) { return c === k; }).length; }; return { say: num(x('D') + x('N'), 'shift') + ' in your ' + p.length + '-day cycle: ' + num(x('D'), 'day shift') + ' and ' + num(x('N'), 'night shift') + '.' }; }
     if (/\bnext\b.*\bweekend\b.*\b(home|off)|\bweekend\b.*\bnext\b.*\b(home|off)|when.*weekend.*(home|off)|when.*(home|off).*weekend/.test(q) && !/\bam i\b|\bwill i\b/.test(q)) { d = next(function (z) { return z.getDay() === 6 && kind(z) === 'O' && kind(plus(z, 1)) === 'O'; }); return { say: d ? 'Your next full weekend home is ' + long(d) + '.' : 'I can\u2019t see a full weekend home on this roster.' }; }
-    if (/\bweekend\b/.test(q)) { d = when(q.replace(/\b(this|next|the)? ?weekend\b/, ' ')); if (d) d = next(function (z) { return z.getDay() === 6; }, gap(d) - (d.getDay() === 0 ? 1 : 0)) || d; else { var t0 = today(); d = t0.getDay() === 0 ? plus(t0, -1) : next(function (z) { return z.getDay() === 6; }); if (/next weekend/.test(q)) d = plus(d, 7); } return { say: weekend(d), day: d }; }
+    if (/\bweekend\b/.test(q)) { d = when(q.replace(/\b(this|next|the)? ?weekend\b/, ' ')); if (d) d = next(function (z) { return z.getDay() === 6; }, gap(d) - (d.getDay() === 0 ? 1 : 0)) || d; else { var t0 = today(); d = t0.getDay() === 0 ? plus(t0, -1) : next(function (z) { return z.getDay() === 6; }); if (/next weekend/.test(q)) d = plus(d, 7); } if (/after next/.test(q)) d = plus(next(function (z) { return z.getDay() === 6; }), 14); return { say: weekend(d, work), day: d }; }
     if ((m = q.match(/\b(night|day) ?shift|\bnights\b|\bnext (night|day)s?\b/)) && /\b(next|when|first|start|back on)\b/.test(q)) { x = /night/.test(m[0]) ? 'N' : 'D'; d = next(function (z) { return kind(z) === x; }, kind(today()) === x && /next/.test(q) ? 1 : 0); return { say: d ? 'Your next ' + (x === 'N' ? 'night' : 'day') + ' shift is ' + long(d) + (gap(d) ? ', in ' + num(gap(d), 'day') : ', today') + '.' : 'There are no ' + (x === 'N' ? 'night' : 'day') + ' shifts on this roster.', day: d }; }
     if (/\b(back (at|to|on)|go back|start work|start back|next (shift|swing)|return to work|fly (in|out)|drive (in|up|out)|travel day)\b/.test(q)) { x = /travel|fly|drive/.test(q) ? 'T' : ''; d = next(function (z) { var k = kind(z); return x ? k === 'T' : k === 'D' || k === 'N'; }, 0); return { say: d ? (x ? 'Your next travel day is ' : 'Your next shift is ') + long(d) + (x ? '' : ', ' + (kind(d) === 'N' ? 'nights' : 'days')) + '.' : 'I can\u2019t see one coming up on this roster.', day: d }; }
     d = when(q);
     if (d) {
-      x = kind(d); var past = gap(d) < 0, is = gap(d) === 0, they = leave(d) ? 'on leave' : ON[x], lead = /\b(home|off|free|there|around|make it)\b/.test(q) ? (x === 'O' ? 'Yes. ' : 'No. ') : '';
+      x = kind(d); var past = gap(d) < 0, is = gap(d) === 0, they = leave(d) ? 'on leave' : ON[x], lead = /^ ?(what|which|when)\b/.test(q) ? '' : /\b(home|off|free|there|around|make it)\b/.test(q) ? (x === 'O' ? 'Yes. ' : 'No. ') : work && x !== 'T' && x !== 'P' ? (x === 'O' ? 'No. ' : 'Yes. ') : '';
       m = lead + (is ? 'You\u2019re ' : past ? 'You were ' : 'You\u2019re ') + they + (is ? ' today' : ' ' + long(d)) + '.';
       if (x !== 'O' && !past) { p = next(function (z) { return kind(z) === 'O'; }, gap(d)); if (p) m += ' First day home after that is ' + long(p) + '.'; } return { say: m, day: d };
     }
+    // They named a day but I couldn't read it. Say so, instead of answering a different question
+    if (/\b(home|off|free|work|working|on|there)\b/.test(q) && (/\d/.test(q) || /\b(home|off|free|working|work|on shift) (on|for|at|in|over|by|around) (?!the (moment|minute)|time|now|all|this (one|swing)|a )\S+/.test(q)) && !/how (long|many)/.test(q)) return { say: 'I couldn\u2019t work out which day you mean. Try a date, like \u201c14 February\u201d, or a day, like \u201cSaturday\u201d.' };
     if (/\b(sleeps?|home|days off|how long|knock ?off|finish)\b/.test(q)) return { say: nextHome() };
     if (/\b(what am i|which shift|what shift|am i (on|working)|working)\b/.test(q)) return { say: 'You\u2019re ' + (leave(today()) ? 'on leave' : ON[kind(today())]) + ' today.' };
 
     /* --- small talk --- */
-    if (/\b(joke|funny|laugh|bored)\b/.test(q)) return { say: JOKES[joke++ % JOKES.length] };
+    if (/\bkilling me\b|dead tired|\b(knackered|stuffed|buggered|exhausted)\b/.test(q)) return { say: 'Fair enough. Have a sleep before you drive anywhere. ' + nextHome() };
+    // Only when someone ASKS for a joke. "My life is a joke" is not asking for one.
+    if (/\b(tell|give|got|know|hear|another|crack|want)\b.{0,16}\bjokes?\b|^ ?jokes?( please)? ?$|make me laugh|something funny|^ ?(i'?m )?bored ?$/.test(q)) return { say: JOKES[joke++ % JOKES.length] };
     if (/\b(your name|who are you|jarvis|dusty)\b/.test(q)) return { say: 'I\u2019m Dusty. I know your roster back to front. Ask me when you\u2019re home.' };
     if (/\b(thanks|thank you|cheers|legend|good on)\b/.test(q)) return { say: 'No worries.' };
     if (/\b(hello|hey|hi|g'? ?day|morning|evening)\b/.test(q)) return { say: 'G\u2019day. ' + nextHome() };
-    return { say: 'I didn\u2019t catch that. Try \u201cAm I home on the 14th of February?\u201d or \u201cWhen\u2019s my next night shift?\u201d' };
+    return { say: 'I didn\u2019t catch that. Try \u201cAm I home on the 14th of February?\u201d or \u201cWhen\u2019s my next night shift?\u201d If you\u2019re doing it tough, tap Help lines below.' };
   }
   function tab(n) { return function () { var b = document.querySelector('[data-tab="' + n + '"]'); if (b) b.click(); shut(); }; }
 
@@ -170,7 +203,7 @@
     '.tk-log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:14px 0}.tk-log p{margin:0;max-width:88%;padding:11px 14px;border-radius:16px;overflow-wrap:anywhere}.tk-log .d{align-self:flex-start;background:var(--surface-2);border-bottom-left-radius:4px}.tk-log .y{align-self:flex-end;background:var(--day);color:var(--ink);font-weight:600;border-bottom-right-radius:4px}.tk-log .d:last-child{font-size:18px}',
     '.tk-c{display:flex;gap:8px;overflow-x:auto;padding:0 0 12px;flex:none;-webkit-overflow-scrolling:touch}.tk-c button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--text);font-size:15px;font-weight:600}',
     '.tk-f{display:flex;gap:8px;flex:none}.tk-f input{flex:1;min-width:0;min-height:52px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);font:500 16px/1 Archivo,system-ui,sans-serif}.tk-mic{flex:none;width:52px;height:52px;border:0;border-radius:50%;background:var(--day);color:var(--ink);display:grid;place-items:center}.tk-mic svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.tk-mic.on{background:#D93A2B;color:#fff}',
-    '@media(prefers-reduced-motion:no-preference){.tk-mic.on{animation:tkp 1.1s ease-in-out infinite}}@keyframes tkp{50%{box-shadow:0 0 0 9px rgba(217,58,43,.28)}}.tk-n{margin:9px 0 0;font-size:13px;line-height:1.4;color:var(--muted);flex:none}.tk :focus-visible{outline:3px solid var(--night);outline-offset:2px}'
+    '@media(prefers-reduced-motion:no-preference){.tk-mic.on{animation:tkp 1.1s ease-in-out infinite}}@keyframes tkp{50%{box-shadow:0 0 0 9px rgba(217,58,43,.28)}}.tk-help{flex:none;min-height:44px;margin:6px 0 0;padding:0;border:0;background:none;color:var(--text);font-size:15px;font-weight:700;text-align:left;text-decoration:underline}.tk-n{margin:2px 0 0;font-size:13px;line-height:1.4;color:var(--muted);flex:none}.tk :focus-visible{outline:3px solid var(--night);outline-offset:2px}'
   ].join('')));
   var MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3M9 21h6"/></svg>', GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.500 6l6 6-6 6"/></svg>';
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition, noMic = !SR, o = null, rec = null, parts = {};
@@ -213,6 +246,7 @@
     var f = b.appendChild(el('form', 'tk-f')); parts.inp = f.appendChild(el('input')); parts.inp.type = 'text'; parts.inp.autocomplete = 'off'; parts.inp.setAttribute('aria-label', 'Your question'); parts.inp.enterKeyHint = 'send'; parts.mic = f.appendChild(el('button', 'tk-mic')); parts.mic.type = 'button';
     parts.inp.addEventListener('input', swap); f.addEventListener('submit', function (e) { e.preventDefault(); ask(parts.inp.value); });
     parts.mic.addEventListener('click', function () { if (rec) { stop(); return; } if (parts.inp.value.trim()) ask(parts.inp.value); else if (noMic) parts.inp.focus(); else listen(); });
+    var hb = b.appendChild(el('button', 'tk-help', 'Help lines, any hour')); hb.type = 'button'; hb.addEventListener('click', mates('mate'));   // always there, in case I miss what someone's telling me
     b.appendChild(el('p', 'tk-n', 'Answers come from the roster on this phone. When you use the mic, your phone turns speech into words, and some phones use Apple or Google to do it.'));
     document.body.appendChild(o); swap(); line('d', answer('hello').say);
   }

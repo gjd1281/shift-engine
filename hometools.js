@@ -226,7 +226,7 @@
 
   /* ---------- keep both in step with the roster ---------- */
   // Finishing the full setup (Edit) also counts as setting your own roster
-  var done = document.getElementById('sDone'); if (done) done.addEventListener('click', confirmed);
+  var done = document.getElementById('sDone'); if (done) done.addEventListener('click', function () { confirmed(); setTimeout(refresh, 60); });   // and takes the "sample" bar away
   function refresh() {
     renderHome();
     var open = bar && !bar.querySelector('#htBody').hidden;

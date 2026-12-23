@@ -283,6 +283,7 @@
       body.style.setProperty('--disp', '"' + MODES[m].font + '",Impact,sans-serif'); body.style.setProperty('--corebig', { pit: '58px', space: '25px', monster: '34px', camp: '46px', waste: '40px', west: '32px' }[m]);
       if (document.fonts) Promise.all([document.fonts.load('900 40px "' + MODES[m].font + '"'), document.fonts.load('900 13px "Pit Display"')]).then(function () { still = {}; size(); show(showing); });   // road signs use Pit Display
     }
+    if (!on) { body.style.removeProperty('--disp'); body.style.removeProperty('--corebig'); }   // Classic keeps its own lettering
     var hint = document.querySelector('#wsBar span'); if (hint) hint.textContent = '↻ Spin the ' + (on ? 'tyre' : 'wheel') + ' to look ahead';
     tabState(); place(); api.setOffset(api.offset()); size();
   }

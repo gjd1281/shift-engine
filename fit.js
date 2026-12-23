@@ -152,6 +152,6 @@
   function meal() { var t = kind(0), E = EAT[t] || EAT.D, h = new Date().getHours(), i = t === 'N' ? (h >= 6 && h < 11 ? 4 : h < 6 ? 3 : h < 16 ? 0 : h < 19 ? 1 : 2) : t === 'D' ? (h < 7 ? 0 : h < 11 ? 1 : h < 15 ? 2 : h < 18 ? 3 : 4) : t === 'T' ? (h < 9 ? 0 : h < 18 ? 1 : 3) : (h < 10 ? 0 : h < 15 ? 1 : 2); return E.rows[Math.min(i, E.rows.length - 1)]; }
 
   window.seFit = { plan: plan, meal: meal, show: function (s) { sub = s === 'tucker' ? 'tucker' : 'gym'; var b = document.querySelector('[data-tab="fit"]'); if (b) b.click(); draw(); } };
-  var tabBtn = document.querySelector('[data-tab="fit"]'); if (tabBtn) tabBtn.addEventListener('click', draw);   // fresh each time: the day or the roster may have changed
+  var tabBtn = document.querySelector('[data-tab="fit"]'); var drawn = iso(day(0)); if (tabBtn) tabBtn.addEventListener('click', function () { if (ses && sub === 'gym' && drawn === iso(day(0))) return; drawn = iso(day(0)); draw(); });   // fresh each time in case the day or roster changed, but never in the middle of a session: that wiped the ticked sets
   draw();
 })();

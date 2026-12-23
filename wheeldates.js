@@ -311,7 +311,10 @@
 
       // Builder squares count from the real today; wheel labels from the pointer day.
       var inBuilder = item.el.closest && item.el.closest('.chip');
-      var date = resolveDate(item.num, inBuilder ? realToday() : today);
+      // The wheel says exactly which date each label is (index.html, data-d). Working it out from
+      // the bare number went wrong on rosters longer than 31 days (42-day roster, 23 Dec 2026).
+      var exact = item.el.getAttribute('data-d');
+      var date = exact ? new Date(exact) : resolveDate(item.num, inBuilder ? realToday() : today);
       if (!date) continue;
 
       var dayText = dayNameFor(date);

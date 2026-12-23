@@ -76,9 +76,9 @@
   /* ---------- the page. view = 'mate' (helping someone) or 'me' ---------- */
   function open(view) {
     var old = document.querySelector('.mt-o'); if (old) old.remove();
-    var back = document.activeElement, o = el('div', 'mt-o'), w = o.appendChild(el('div', 'mt-w')); o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Help lines and helping a mate');
+    var held = '', back = document.activeElement, o = el('div', 'mt-o'), w = o.appendChild(el('div', 'mt-w')); o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Help lines and helping a mate');
     var h = w.appendChild(el('div', 'mt-h')); h.appendChild(el('h2', '', 'Look out for a mate')); var x = h.appendChild(el('button', 'mt-x', 'Close')); x.type = 'button';
-    function shut() { o.remove(); document.documentElement.style.overflow = ''; if (back && back.focus) back.focus({ preventScroll: true }); }
+    function shut() { o.remove(); document.documentElement.style.overflow = held; if (back && back.focus) back.focus({ preventScroll: true }); }
     x.addEventListener('click', shut); o.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
     var z = w.appendChild(el('a', 'mt-000')); z.href = 'tel:000'; var zb = z.appendChild(el('b')), zt = z.appendChild(el('span'));
     var tabs = w.appendChild(el('div', 'mt-tabs')), body = w.appendChild(el('div')); tabs.setAttribute('role', 'tablist');
@@ -100,7 +100,7 @@
       body.appendChild(el('p', 'mt-f', 'Nothing you open or tap on this page is recorded by Shift Engine. Every line here is listed as open 24 hours, 7 days. Numbers checked ' + CHECKED + '. Advice based on Healthdirect, Lifeline, MensLine and Queensland Health. This page isn\u2019t a counselling service.'));
       o.scrollTop = 0;
     }
-    draw(view === 'me' ? 'me' : 'mate'); document.body.appendChild(o); document.documentElement.style.overflow = 'hidden'; x.focus({ preventScroll: true });
+    draw(view === 'me' ? 'me' : 'mate'); document.body.appendChild(o); held = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden'; x.focus({ preventScroll: true });
   }
   window.seMates = { open: open };
 
@@ -109,5 +109,6 @@
   var under = document.querySelector('.wd-poster') || document.getElementById('wsBar');
   if (under) under.parentNode.insertBefore(button('mt-btn', 'Look out for a mate'), under.nextSibling);
   var wrap = document.querySelector('.wrap'); if (wrap) wrap.appendChild(button('mt-foot', 'Doing it tough, or worried about a mate? Help lines'));
-  var lock = document.querySelector('.pw-card'); if (lock) lock.appendChild(button('mt-foot', 'Help lines (always free)'));
+  window.seMates.link = function () { return button('mt-foot', 'Help lines (always free)'); };
+  var lock = document.querySelector('.pw-card'); if (lock) lock.appendChild(window.seMates.link());   // paywall.js runs first; if the lock comes up later it asks for this itself
 })();

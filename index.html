@@ -298,6 +298,8 @@
   .profile .pv b{font-variation-settings:'wght' 700}
 
   /* ---- fatigue ---- */
+  .ringbox svg text{pointer-events:none}   /* taps on a letter go to the day under it */
+  body.viewmode #resetAll{display:none}
   .fatigue{border:1px solid var(--bad);border-radius:4px;padding:16px 15px;margin:0 0 24px;
     background:linear-gradient(150deg,color-mix(in srgb,var(--bad) 16%,transparent),var(--surface))}
   .fatigue h3{margin:0;font-variation-settings:'wdth' 106,'wght' 800;font-size:19px;line-height:1.2}
@@ -1143,7 +1145,8 @@
          '" text-anchor="middle" dominant-baseline="central" class="seglab'+(t==='O'?' em':'')+
          '" style="fill:'+LABFILL[t]+'">'+SHORT[t]+'</text></g>';
       if(i%every===0)
-        g+='<g transform="rotate('+back+' '+dx+' '+dy+')"><text x="'+dx+'" y="'+dy+
+        // data-d: the exact date, so wheeldates.js never has to guess the month on rosters longer than 31 days
+        g+='<g transform="rotate('+back+' '+dx+' '+dy+')"><text data-d="'+dateForB(i).toDateString()+'" x="'+dx+'" y="'+dy+
            '" text-anchor="middle" dominant-baseline="central" class="'+(i===ti?'now':'')+'">'+
            dateForB(i).getDate()+'</text></g>';   // spin: dates run forward from the pointer day
     });
@@ -1176,7 +1179,7 @@
     $('coreKicker').textContent='Day '+(i+1)+' of '+pattern.length;
     $('coreBig').textContent=NAME[pattern[i]].split(' ')[0];
     $('coreBig').style.color=CVAR[pattern[i]];
-    $('coreSub').textContent=fmt(dateFor(i));
+    $('coreSub').textContent=fmt(dateForB(i));   // counted from the day under the marker, so it's right after a spin
     clearTimeout(peekTimer);peekTimer=setTimeout(renderCore,3200);
   }
   function renderCore(){
@@ -1258,7 +1261,7 @@
       const i=(ti+k)%pattern.length, t=pattern[i], d=addD(t0,k);
       const b=document.createElement('button');
       b.className='chip '+t+(k===0?' today':'');
-      b.innerHTML='<span>'+d.getDate()+'</span>'+SHORT[t];
+      b.innerHTML='<span data-d="'+d.toDateString()+'">'+d.getDate()+'</span>'+SHORT[t];
       b.setAttribute('aria-label',fmt(d)+': '+NAME[t]);
       b.addEventListener('click',()=>{pattern[i]=ORDER[(ORDER.indexOf(pattern[i])+1)%ORDER.length];matchPreset();swipes=null;renderAll()});
       box.appendChild(b);
@@ -2115,6 +2118,7 @@
     renderAll(); save();
     window.scrollTo(0,0);
     installSheet(true);
+    if(window.seRecheck) window.seRecheck();   // trial over? the lock applies again now it's their own roster
   }
 
 
@@ -2256,7 +2260,8 @@
     return true;
   }
   $('resetAll').addEventListener('click',()=>{
-    if(!confirm('Clear everything and run setup again?')) return;
+    if(document.body.classList.contains('viewmode')) return;   // looking at someone else's roster: never wipe your own
+    if(!confirm('Clear your roster, pay and tickets off this phone and start again? This can\'t be undone.')) return;
     try{ localStorage.removeItem(KEY); localStorage.removeItem('ultimate-shift-engine.setup'); }catch(e){}   // back to the labelled sample
     location.reload();
   });
@@ -2293,7 +2298,7 @@
 <script src="attachments.js"></script>
 <script src="crib-banter.js"></script>
 <script src="crib.js"></script>
-<script src="wheeldates.js?v=4"></script><script src="holidays.js?v=2"></script>
+<script src="wheeldates.js?v=5"></script><script src="holidays.js?v=2"></script>
 <script src="wheelspin.js?v=3"></script><!-- 15 Dec 2026: spin the wheel to look ahead -->
 <script src="growth.js?v=3"></script>
 <script src="paywall.js?v=7"></script><!-- before hometools.js, which tells new people how long it is free -->
