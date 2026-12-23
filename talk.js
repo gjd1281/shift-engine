@@ -146,6 +146,9 @@
     if (window.seTrial && /\b(trial|unlock|subscri\w*|price|cost)\b/.test(q)) { x = window.seTrial; return { say: x.state === 'founder' ? 'You\u2019re Founding Crew, so it\u2019s free for life on this phone.' : x.state === 'paid' ? 'It\u2019s paid for and yours for good. No subscription.' : (x.left === 1 ? 'Today\u2019s your last free day.' : 'You\u2019ve got ' + x.left + ' days left. Everything\u2019s free to the end of ' + x.last + '.') + ' After that it\u2019s ' + x.price + ', once, to keep it.' }; }
     if (window.seTunes && /\b(music|song|songs|tunes|playlist|spotify|radio)\b/.test(q)) return { say: 'Pick something and I\u2019ll open it in your music app.', open: function () { shut(); window.seTunes.open(); } };
 
+    /* --- backup --- */
+    if (window.seBackup && /\b(back ?up|restore|new phone|change phones?|changing phones?)\b/.test(q)) return { say: 'Back up and restore is on the Roster tab, under Share and save. Back up on the old one, restore on the new one.', open: function () { shut(); window.seBackup.open(); } };
+
     /* --- pay, tickets, weather --- */
     if (/\b(pay|paid|earn|money|wage|gross|make this)\b/.test(q)) {
       p = $('cycleAmt'); x = p ? p.textContent.trim() : ''; if (!+(($('rate') || {}).value || 0)) return { say: 'Put your hourly rate in on the Pay tab and I can tell you.', open: tab('pay') };
