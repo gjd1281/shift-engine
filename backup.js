@@ -24,7 +24,7 @@
 (function () {
   'use strict';
   var box = document.getElementById('shareSec'); if (!box || !window.Promise) return;
-  var OURS = /^(ultimate-shift-engine\.|se\.crib\.|se_holidays|shift-from-hell|pitboss-|gcOnce:se-|skipgc$)/;
+  var OURS = /^(ultimate-shift-engine\.|se\.crib\.|se_holidays|shift-from-hell|pitboss-|backroom\.|gcOnce:se-|skipgc$)/;
   var V1 = 'ultimate-shift-engine.v1', STAMP = 'ultimate-shift-engine.founder', LAST = 'ultimate-shift-engine.backup';
   var DB = 'shiftEngineFiles', STORES = ['files', 'meta'];            // same names and version as attachments.js
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }

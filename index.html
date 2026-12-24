@@ -837,12 +837,15 @@
     <!-- 15 Dec 2026, Gavin: "Add shift from hell to crib games" -> third sub-tab.
          19 Dec 2026, Gavin: "Put in pit boss" -> fourth sub-tab. Four names don't fit in one
          row on a phone, so the grid is now 2 x 2. The inline borders draw the line between the
-         two rows and drop the doubled-up line on the right-hand edge. -->
+         two rows and drop the doubled-up line on the right-hand edge.
+         25 Dec 2026, Gavin: "fix the poker game and add to shift engine" -> fifth sub-tab;
+         the Leaderboard now takes the whole bottom row. -->
     <div class="subtabs" role="tablist" style="grid-template-columns:1fr 1fr">
       <button role="tab" aria-selected="true" data-sub="play" style="border-bottom:1px solid var(--line)">Load the Trucks</button>
       <button role="tab" aria-selected="false" data-sub="hell" style="border-bottom:1px solid var(--line);border-right:none">Shift From Hell</button>
-      <button role="tab" aria-selected="false" data-sub="boss">Pit Boss</button>
-      <button role="tab" aria-selected="false" data-sub="board">Leaderboard</button>
+      <button role="tab" aria-selected="false" data-sub="boss" style="border-bottom:1px solid var(--line)">Pit Boss</button>
+      <button role="tab" aria-selected="false" data-sub="poker" style="border-bottom:1px solid var(--line);border-right:none">Shift Hold&rsquo;em</button>
+      <button role="tab" aria-selected="false" data-sub="board" style="grid-column:1/-1">Leaderboard</button>
     </div>
 
     <div class="sub on" id="sub-play">
@@ -904,6 +907,41 @@
           // lets the app's own tab code finish first, because it jumps the page to the top.
           setTimeout(function () { f.scrollIntoView({ block: 'end' }); }, 60);
         });
+      </script>
+    </div>
+
+    <!-- SHIFT HOLD'EM (25 Dec 2026): Gavin's play-money Texas poker game (his artifact
+         "Shift Hold'em", was "Back Room Hold'em", copied as shift-holdem.html). Its own frame,
+         loaded on first tap. A poker table needs the height, so it opens full screen over the
+         app; "Back to Crib" in the game sends a message that closes it again.
+         Saves under its own keys (backroom.*), so roster data is never touched. -->
+    <div class="sub" id="sub-poker">
+      <style>
+        #pokerFrame{display:none}
+        body.se-holdem{overflow:hidden}
+        body.se-holdem .wrap{z-index:9000!important}
+        body.se-holdem nav#mainNav{display:none!important}
+        body.se-holdem #pokerFrame{display:block;position:fixed;left:0;right:0;top:env(safe-area-inset-top);
+          width:100%;height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+          height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+          border:0;background:#15100e;box-shadow:0 0 0 120px #15100e;z-index:9001}
+      </style>
+      <button class="solid" id="pokerOpen" style="min-height:54px">Sit down at the table</button>
+      <iframe id="pokerFrame" data-src="shift-holdem.html" title="Shift Hold'em"></iframe>
+      <p class="hint" style="margin-top:12px">Texas Hold&rsquo;em against the supervisor, the manager, the client and the rest of the crew. Play money only. Your game saves on this phone.</p>
+      <script>
+        (function () {
+          function open() {
+            var f = document.getElementById('pokerFrame');
+            if (!f.getAttribute('src')) f.setAttribute('src', f.getAttribute('data-src'));
+            document.body.classList.add('se-holdem');
+          }
+          document.querySelector('[data-sub="poker"]').addEventListener('click', open);
+          document.getElementById('pokerOpen').addEventListener('click', open);
+          addEventListener('message', function (e) {
+            if (e.origin === location.origin && e.data === 'se-holdem-exit') document.body.classList.remove('se-holdem');
+          });
+        })();
       </script>
     </div>
 
@@ -2353,7 +2391,7 @@
      /shift-engine/ on the dashboard. Tap "The Ultimate Shift Engine" title 5 times = don't count
      this phone. Off-site script: sw.js lets it straight through (never cached). -->
 <!-- data-events (15 Dec "Do all"): "Send to a mate" taps and Unlock (buy) taps, counted as events -->
-<script src="stats.js?v=5" data-funnel="shift-engine" data-title=".brand" data-events='{".gr-share":"se-send-to-mate",".pw-btn":"se-unlock-buy","#htOpen":"se-quick-setup-opened","#htYes":"se-quick-setup-done","#htSend":"se-am-i-home-sent","[data-sub=\"hell\"]":"se-crib-shift-from-hell","[data-sub=\"boss\"]":"se-crib-pit-boss",".wd-talk,.tk-classic":"se-talk","[data-tab=\"fit\"]":"se-fit",".tn-open":"se-music",".wd-poster":"se-poster"}'></script>
-<script src="photos.js?v=1"></script><script src="worlds.js?v=5"></script><script src="fit.js?v=3"></script><script src="mates.js?v=3"></script><script src="talk.js?v=5"></script><script src="tunes.js?v=3"></script><script src="hud.js?v=2"></script><script src="backup.js?v=1"></script><!-- 23 Dec 2026: the tyre, the worlds, poster maker. Last, so it can place everything above -->
+<script src="stats.js?v=5" data-funnel="shift-engine" data-title=".brand" data-events='{".gr-share":"se-send-to-mate",".pw-btn":"se-unlock-buy","#htOpen":"se-quick-setup-opened","#htYes":"se-quick-setup-done","#htSend":"se-am-i-home-sent","[data-sub=\"hell\"]":"se-crib-shift-from-hell","[data-sub=\"boss\"]":"se-crib-pit-boss","[data-sub=\"poker\"]":"se-crib-holdem",".wd-talk,.tk-classic":"se-talk","[data-tab=\"fit\"]":"se-fit",".tn-open":"se-music",".wd-poster":"se-poster"}'></script>
+<script src="photos.js?v=1"></script><script src="worlds.js?v=5"></script><script src="fit.js?v=3"></script><script src="mates.js?v=3"></script><script src="talk.js?v=5"></script><script src="tunes.js?v=3"></script><script src="hud.js?v=3"></script><script src="backup.js?v=2"></script><!-- 23 Dec 2026: the tyre, the worlds, poster maker. Last, so it can place everything above -->
 <script data-goatcounter="https://duffsway.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 

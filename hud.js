@@ -157,7 +157,7 @@
   function crib() {
     var best = $('bestScore'); if (best) best.classList.toggle('hd-none', !/\d/.test(best.textContent));   // no score yet: no giant dash
     var S = window.seScenes, bs = document.querySelectorAll('#tab-crib .subtabs button'); if (!S || !bs.length || bs[0].querySelector('canvas')) return;
-    [['pit', 'D'], ['monster', 'N'], ['waste', 'D'], ['space', 'N']].forEach(function (s, i) { var b = bs[i], t, c; if (!b) return; t = b.textContent; b.textContent = ''; c = b.appendChild(el('canvas')); c.width = 344; c.height = 208; c.setAttribute('aria-hidden', 'true'); b.appendChild(el('span')).textContent = t; try { S.paint(c.getContext('2d'), s[0], s[1], { W: 344, H: 208, cx: 172, ty: 250, R: 130, u: .74, TT: 120, G: 176, S0: 0 }); } catch (e) { c.remove(); } });
+    [['pit', 'D'], ['monster', 'N'], ['waste', 'D'], ['west', 'N'], ['space', 'N']].forEach(function (s, i) { var b = bs[i], t, c; if (!b) return; t = b.textContent; b.textContent = ''; c = b.appendChild(el('canvas')); c.width = 344; c.height = 208; c.setAttribute('aria-hidden', 'true'); b.appendChild(el('span')).textContent = t; try { S.paint(c.getContext('2d'), s[0], s[1], { W: 344, H: 208, cx: 172, ty: 250, R: 130, u: .74, TT: 120, G: 176, S0: 0 }); } catch (e) { c.remove(); } });
   }
 
   /* ---------- keep the dials in step with the page ---------- */
