@@ -11,8 +11,10 @@
      else
 */
 
-var VERSION = 'v31-2026-12-25';  // v10: stats.js (GoatCounter visitor counter); v11: stats.js?v=2 tap events + launch page; v12: stats.js?v=3 private stats panel; v13: stats.js?v=4 first-use + paid funnel; v14: wheelspin.js (spin the wheel); v15: Shift From Hell in Crib; v16: wheelspin.js?v=2 de-glitch; v17: stats.js?v=5 counts Home Screen opens; v18: paywall.js?v=3 code box during the trial; v19: Pit Boss in Crib; v20: date shows in the wheel centre, builder dates spaced; v21: paywall.js?v=4 crew unlock code; v22: launch page headline + wheel clip; v23: wheeldates.js?v=4 weekdays survive slow spins; v25: hometools.js (Am I home? + quick setup), daylight-saving date fix; v26: worlds.js + scenes.js + scenes2.js (tyre, movie modes, poster), mates.js (help lines), talk.js (ask Dusty), fit.js (gym + tucker), tunes.js (music links), paywall.js?v=7 (trial card), wheelspin.js?v=3, hometools.js?v=2
+var VERSION = 'v32-2026-12-25';  // v10: stats.js (GoatCounter visitor counter); v11: stats.js?v=2 tap events + launch page; v12: stats.js?v=3 private stats panel; v13: stats.js?v=4 first-use + paid funnel; v14: wheelspin.js (spin the wheel); v15: Shift From Hell in Crib; v16: wheelspin.js?v=2 de-glitch; v17: stats.js?v=5 counts Home Screen opens; v18: paywall.js?v=3 code box during the trial; v19: Pit Boss in Crib; v20: date shows in the wheel centre, builder dates spaced; v21: paywall.js?v=4 crew unlock code; v22: launch page headline + wheel clip; v23: wheeldates.js?v=4 weekdays survive slow spins; v25: hometools.js (Am I home? + quick setup), daylight-saving date fix; v26: worlds.js + scenes.js + scenes2.js (tyre, movie modes, poster), mates.js (help lines), talk.js (ask Dusty), fit.js (gym + tucker), tunes.js (music links), paywall.js?v=7 (trial card), wheelspin.js?v=3, hometools.js?v=2
 var CACHE = 'shift-engine-' + VERSION;
+
+var PHOTOS = 'shift-engine-bg';   // photo backgrounds: kept through updates, so a picked photo still shows with no signal
 
 var ASSETS = [
   './',
@@ -25,10 +27,11 @@ var ASSETS = [
   './hometools.js?v=3',
   './scenes.js?v=1',
   './scenes2.js?v=1',
-  './worlds.js?v=4',
+  './photos.js?v=1',
+  './worlds.js?v=5',
   './mates.js?v=3',
   './fit.js?v=3',
-  './talk.js?v=4',
+  './talk.js?v=5',
   './tunes.js?v=3',
   './hud.js?v=2',
   './backup.js?v=1',
@@ -69,7 +72,7 @@ self.addEventListener('activate', function (e) {
     caches.keys()
       .then(function (names) {
         return Promise.all(names.map(function (n) {
-          if (n !== CACHE) return caches.delete(n);
+          if (n !== CACHE && n !== PHOTOS) return caches.delete(n);
         }));
       })
       .then(function () { return self.clients.claim(); })
@@ -104,6 +107,17 @@ self.addEventListener('fetch', function (e) {
           });
         })
     );
+    return;
+  }
+
+  // photo backgrounds never change under the same name: once fetched, kept
+  if (url.pathname.indexOf('/bg/') > -1) {
+    e.respondWith(caches.match(req).then(function (hit) {
+      return hit || fetch(req).then(function (res) {
+        if (res && res.status === 200) { var copy = res.clone(); caches.open(PHOTOS).then(function (c) { c.put(req, copy); }); }
+        return res;
+      });
+    }));
     return;
   }
 

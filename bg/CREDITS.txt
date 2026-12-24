@@ -1,0 +1,20 @@
+Photo backgrounds in Shift Engine. All from Wikimedia Commons, all marked CC0 there (checked 25 Dec 2026).
+
+autumn.webp: A beautiful road with leaves falling.jpg | Valiphotos | CC0 | https://commons.wikimedia.org/wiki/File:A_beautiful_road_with_leaves_falling.jpg
+beach.webp: Serene Tropical Beach with Boat.jpg | Diyes4971 | CC0 | https://commons.wikimedia.org/wiki/File:Serene_Tropical_Beach_with_Boat.jpg
+boats.webp: Mumbai Harbour Sunrise (54345410609).jpg | Mustang Joe | CC0 | https://commons.wikimedia.org/wiki/File:Mumbai_Harbour_Sunrise_(54345410609).jpg
+desert.webp: Sossusvlei Dunes Namib.jpg | Vicartb | CC0 | https://commons.wikimedia.org/wiki/File:Sossusvlei_Dunes_Namib.jpg
+fuji.webp: Mount Fuji at sunset, March 2025.jpg | Romain Guy from San Francisco, USA | CC0 | https://commons.wikimedia.org/wiki/File:Mount_Fuji_at_sunset,_March_2025.jpg
+hawaii.webp: Hawaii (GeoDIL number - 2352).jpg | Joseph H. Hartman | CC0 | https://commons.wikimedia.org/wiki/File:Hawaii_(GeoDIL_number_-_2352).jpg
+hongkong.webp: Hong Kong skyscrapers in a night of typhoon.jpg | Wilfredo Rodríguez (Wilfredor) | CC0 | https://commons.wikimedia.org/wiki/File:Hong_Kong_skyscrapers_in_a_night_of_typhoon.jpg
+island.webp: Ao Nang, Thailand (Unsplash).jpg | Denys Nevozhai dnevozhai | CC0 | https://commons.wikimedia.org/wiki/File:Ao_Nang,_Thailand_(Unsplash).jpg
+lights.webp: Lofoten, Norway (Unsplash).jpg | Johannes Groll followhansi | CC0 | https://commons.wikimedia.org/wiki/File:Lofoten,_Norway_(Unsplash).jpg
+london.webp: Tower Bridge, London at sunrise.jpg | Pierre Blaché | CC0 | https://commons.wikimedia.org/wiki/File:Tower_Bridge,_London_at_sunrise.jpg
+newyork.webp: Midtown Manhattan Skyline 417.jpg | Kidfly182 | CC0 | https://commons.wikimedia.org/wiki/File:Midtown_Manhattan_Skyline_417.jpg
+paris.webp: Overview Seine River to Eiffel Tower (37578867564).jpg | Alex Liivet from Chester, United Kingdom | CC0 | https://commons.wikimedia.org/wiki/File:Overview_Seine_River_to_Eiffel_Tower_(37578867564).jpg
+rainforest.webp: Forests at Athirapally Waterfall.jpg | Fenomenon123 | CC0 | https://commons.wikimedia.org/wiki/File:Forests_at_Athirapally_Waterfall.jpg
+snow.webp: Snow covered mountain peaks in Moraine Lake (Unsplash).jpg | Ezra Jeffrey emcomeau | CC0 | https://commons.wikimedia.org/wiki/File:Snow_covered_mountain_peaks_in_Moraine_Lake_(Unsplash).jpg
+sunrise.webp: Caspian Sea Sunrise Iran.jpg | Zarei Fateme | CC0 | https://commons.wikimedia.org/wiki/File:Caspian_Sea_Sunrise_Iran.jpg
+surf.webp: Big ocean surf wave (Unsplash).jpg | Austin Schmid schmidy | CC0 | https://commons.wikimedia.org/wiki/File:Big_ocean_surf_wave_(Unsplash).jpg
+venice.webp: The Grand Canal, Venice 2016.jpg | Mustang Joe | CC0 | https://commons.wikimedia.org/wiki/File:The_Grand_Canal,_Venice_2016.jpg
+waterfall.webp: Waterfall in forest.jpg | Martin Eklund | CC0 | https://commons.wikimedia.org/wiki/File:Waterfall_in_forest.jpg

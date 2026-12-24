@@ -8,7 +8,8 @@
      2. Paints a scene behind it that matches the day under the marker. Spin the
         tyre and the world changes with it. Pictures come from scenes.js.
      3. Headline in plain words: how many sleeps till home.
-     4. Modes: The Pit, Space Mission, Monster Movie, Camp Life, Wasteland, Outback Western.
+     4. Modes: The Pit, Space Mission, Monster Movie, Camp Life, Wasteland, Outback Western,
+        plus the real photos in photos.js.
      5. Poster maker: your countdown as a movie poster to save or send.
      6. Tabs move to the bottom of the screen, with icons, where thumbs reach.
    STORES (this phone only): 'ultimate-shift-engine.world' = mode name,
@@ -56,7 +57,13 @@
     seg: { D: '#E9A93C', N: '#3C5E9E', O: '#74893A', T: '#C44E2E', P: '#A06A9A' },
     say: { work: function (n) { return { n: n, a: s(n, 'sleep till', 'sleeps till'), b: 'I ride home' }; }, home: function (n) { return n > 1 ? { n: n, a: 'days left', b: 'at the ranch' } : { n: '', a: 'Last day', b: 'at the ranch' }; }, out: { a: 'Into the', b: 'sunset' }, back: { a: 'Saddle', b: 'up' } } };
   var ORDER = ['pit', 'camp', 'monster', 'space', 'waste', 'west'], WORD = { D: 'Day shift', N: 'Night shift', O: 'Home', T: 'Travel day', P: 'PJ day' };
-  var mode = read(KEY); if (!MODES[mode]) mode = 'pit';   // 'classic' (the old look) was retired 23 Dec 2026: anyone on it lands in The Pit
+  // 25 Dec 2026: real photo backgrounds (photos.js). They wear The Pit's lettering and colours, so skin(m) says whose styles to use.
+  var PH = window.sePhotos, PHOTO = {};
+  if (PH) PH.places.concat([{ id: 'ph-mine', name: 'My photo' }]).forEach(function (p) {
+    PHOTO[p.id] = p; MODES[p.id] = { name: p.name, title: [p.name], font: 'Pit Display', num: 118, big: 53, tag: 'Same roster. Better view.', seg: MODES.pit.seg, say: MODES.pit.say };
+  });
+  function skin(m) { return PHOTO[m] ? 'pit' : m; }
+  var mode = read(KEY); if (!MODES[mode] || mode === 'ph-mine' && !PH.mine()) mode = 'pit';   // 'classic' (the old look) was retired 23 Dec 2026: anyone on it lands in The Pit
 
   /* ==========================================================================
      2. DAYS (whole calendar days, never + 24 hours: daylight saving)
@@ -131,6 +138,9 @@
     '.wd-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.wd-modes button{padding:0;border:3px solid transparent;border-radius:12px;overflow:hidden;background:var(--surface-2);color:var(--text);cursor:pointer;font:700 13px/1.2 Archivo,system-ui,sans-serif}.wd-modes button[aria-pressed=true]{border-color:var(--day)}.wd-modes canvas{display:block;width:100%}.wd-modes span{display:block;padding:9px 3px;min-height:49px;display:grid;place-items:center}',
     '.wd-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.wd-row>*{flex:1 1 140px}.wd-ck{display:flex;align-items:center;gap:10px;min-height:46px;font:600 15px/1.2 Archivo,system-ui,sans-serif}.wd-ck input{width:22px;height:22px;accent-color:var(--day);flex:none}',
     '.wd-pic{display:block;width:100%;max-width:330px;margin:0 auto;border-radius:10px;-webkit-touch-callout:default}.wd-field{display:block;margin-top:14px;font:600 15px/1.3 Archivo,system-ui,sans-serif}.wd-field input{display:block;width:100%;min-height:46px;margin-top:6px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:600 16px/1 Archivo,system-ui,sans-serif}.wd-tip{margin:12px 0 0;font:500 14px/1.45 Archivo,system-ui,sans-serif;color:var(--muted)}',
+    // photo backgrounds: soft shadow so the headline reads on any picture, and the picker's sections
+    'body.photo.on-roster .wd-head,body.photo.on-roster .brandBot{text-shadow:0 2px 14px rgba(0,0,0,.6),0 1px 2px rgba(0,0,0,.45)}',
+    '.wd-in h4{margin:18px 0 10px;font:800 16px/1.2 Archivo,system-ui,sans-serif}.wd-in h4:first-of-type{margin-top:0}.wd-modes img{display:block;width:100%;aspect-ratio:11/16;object-fit:cover;background:var(--surface)}.wd-add{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:11/16;font:300 46px/1 Archivo,system-ui,sans-serif;color:var(--muted)}',
     '.wd-top button:focus-visible,.wd-poster:focus-visible,.wd-sheet button:focus-visible{outline:3px solid var(--night);outline-offset:2px}',
     '@media(max-width:389px){.wd-top{gap:5px}body.world .wd-top button,body.world #editBtn{padding:0 11px}}'
   ].join('\n');
@@ -277,10 +287,10 @@
      ========================================================================== */
   function set(m, first) {
     mode = m; if (!first) write(KEY, m);
-    var on = m !== 'classic'; ORDER.forEach(function (k) { body.classList.toggle('w-' + k, k === m); }); body.classList.toggle('world', on); document.documentElement.classList.toggle('world', on);
+    var on = m !== 'classic'; ORDER.forEach(function (k) { body.classList.toggle('w-' + k, k === skin(m)); }); body.classList.toggle('photo', !!PHOTO[m]); body.classList.toggle('world', on); document.documentElement.classList.toggle('world', on);
     window.seTyre = on ? tyre : null; still = {}; L = null; was = null; now = null; fade = 1;
     if (on) {
-      body.style.setProperty('--disp', '"' + MODES[m].font + '",Impact,sans-serif'); body.style.setProperty('--corebig', { pit: '58px', space: '25px', monster: '34px', camp: '46px', waste: '40px', west: '32px' }[m]);
+      body.style.setProperty('--disp', '"' + MODES[m].font + '",Impact,sans-serif'); body.style.setProperty('--corebig', { pit: '58px', space: '25px', monster: '34px', camp: '46px', waste: '40px', west: '32px' }[skin(m)]);
       if (document.fonts) Promise.all([document.fonts.load('900 40px "' + MODES[m].font + '"'), document.fonts.load('900 13px "Pit Display"')]).then(function () { still = {}; size(); show(showing); });   // road signs use Pit Display
     }
     if (!on) { body.style.removeProperty('--disp'); body.style.removeProperty('--corebig'); }   // Classic keeps its own lettering
@@ -304,7 +314,22 @@
     Promise.all(ORDER.map(function (m) { return document.fonts ? document.fonts.load('900 40px "' + MODES[m].font + '"') : 0; })).catch(function () {}).then(picker);
   }
   function picker() {
-    var o = sheet('Pick your movie'), g = o.box.appendChild(el('div', 'wd-modes')), t = kind(0);
+    var o = sheet('Pick your background'), g, b;
+    if (PH) {                                              // real places first, then the painted worlds
+      o.box.appendChild(el('h4', '', 'Real places')); g = o.box.appendChild(el('div', 'wd-modes'));
+      var file = o.box.appendChild(el('input')), say = o.box.appendChild(el('p', 'wd-tip')); file.type = 'file'; file.accept = 'image/*'; file.style.display = 'none'; file.id = 'wdMine';
+      file.addEventListener('change', function () { if (file.files[0]) PH.save(file.files[0], function (note) { if (note && !PH.mine()) { say.textContent = note; return; } set('ph-mine'); if (note) say.textContent = note; else { o.shut(); window.scrollTo(0, 0); } }); file.value = ''; });
+      var tile = function (id, name, pic, tap) {
+        b = g.appendChild(el('button')); b.type = 'button'; b.setAttribute('aria-pressed', id === mode);
+        if (pic) { var i = b.appendChild(el('img')); i.alt = ''; i.src = pic; } else b.appendChild(el('span', 'wd-add', '+'));
+        b.appendChild(el('span', '', name)); b.addEventListener('click', tap || function () { set(id); o.shut(); window.scrollTo(0, 0); });
+      };
+      tile('ph-mine', 'My photo', PH.mine(), PH.mine() ? null : function () { file.click(); });
+      PH.places.forEach(function (p) { tile(p.id, p.name, p.tile); });
+      if (PH.mine()) { b = o.box.appendChild(el('button', 'wd-b', 'Change my photo')); b.type = 'button'; b.style.marginTop = '12px'; b.addEventListener('click', function () { file.click(); }); }
+      o.box.appendChild(el('h4', '', 'Painted'));
+    }
+    g = o.box.appendChild(el('div', 'wd-modes'));
     ORDER.forEach(function (m) {
       var b = g.appendChild(el('button')), c = b.appendChild(el('canvas')), x; b.type = 'button'; b.setAttribute('aria-pressed', m === mode);
       c.width = 330; c.height = 480; x = c.getContext('2d'); S.paint(x, m, m === 'space' ? 'N' : 'D', frameOf(330, 480, 322, 122, 128)); S.live(x, m, m === 'space' ? 'N' : 'D', frameOf(330, 480, 322, 122, 128), 2.3); S.tyre(x, 165, 322, 122, cycle(), MODES[m].seg);
@@ -321,7 +346,7 @@
   // Centred display lettering, shrunk to fit the width
   function lettering(x, m, lines, cx0, y, maxW, px, col) {
     x.save(); x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'top';
-    var f = function (z) { return (m === 'pit' ? '900 ' : '400 ') + z + 'px "' + MODES[m].font + '",Impact,sans-serif'; }, z = px;
+    var f = function (z) { return (skin(m) === 'pit' ? '900 ' : '400 ') + z + 'px "' + MODES[m].font + '",Impact,sans-serif'; }, z = px;
     x.font = f(z); var w = Math.max.apply(null, lines.map(function (t) { return x.measureText(t).width; })); if (w > maxW) z = z * maxW / w; x.font = f(z);
     lines.forEach(function (t, i) { x.fillText(t, cx0, y + i * z * .98); }); x.restore(); return y + lines.length * z * .98;
   }
@@ -332,11 +357,11 @@
       var R = 342, ty = 772, l = frameOf(W, 1212, ty, R, 372); x.fillStyle = S.worlds[mode].bg; x.fillRect(0, 0, W, H); S.paint(x, mode, t, l); S.live(x, mode, t, l, 2.35); S.tyre(x, W / 2, ty, R, cycle(), M.seg);
       x.fillStyle = S.worlds[mode].bg; x.fillRect(0, 1210, W, H - 1210);
       // headline: the countdown itself
-      var y = 58, one = (st.n === '' ? '' : st.n + ' ') + st.a; x.textAlign = 'center'; x.textBaseline = 'top'; lettering(x, mode, [one, st.b], W / 2, y, 960, { pit: 152, space: 92, monster: 122, camp: 140, waste: 124, west: 112 }[mode], ink);
+      var y = 58, one = (st.n === '' ? '' : st.n + ' ') + st.a; x.textAlign = 'center'; x.textBaseline = 'top'; lettering(x, mode, [one, st.b], W / 2, y, 960, { pit: 152, space: 92, monster: 122, camp: 140, waste: 124, west: 112 }[skin(mode)], ink);
       // hub: photo if they asked for it, otherwise today's shift
       x.save(); x.beginPath(); x.arc(W / 2, ty, R * .44, 0, 7); x.clip();
       if (photo) { var z = Math.min(photo.naturalWidth, photo.naturalHeight); x.drawImage(photo, (photo.naturalWidth - z) / 2, (photo.naturalHeight - z) / 2, z, z, W / 2 - R * .44, ty - R * .44, R * .88, R * .88); }
-      x.restore(); if (!photo) lettering(x, mode, WORD[t].split(' ')[1] ? WORD[t].split(' ') : [WORD[t]], W / 2, ty - (WORD[t].split(' ')[1] ? (mode === 'pit' ? 88 : 60) : (mode === 'pit' ? 50 : 34)), 250, mode === 'pit' ? 92 : mode === 'camp' ? 66 : 54, { D: M.seg.D, N: '#A9C4FF', O: '#7BE09A', T: '#FF8A6B', P: '#CDB4FF' }[t]);
+      x.restore(); if (!photo) lettering(x, mode, WORD[t].split(' ')[1] ? WORD[t].split(' ') : [WORD[t]], W / 2, ty - (WORD[t].split(' ')[1] ? (skin(mode) === 'pit' ? 88 : 60) : (skin(mode) === 'pit' ? 50 : 34)), 250, skin(mode) === 'pit' ? 92 : mode === 'camp' ? 66 : 54, { D: M.seg.D, N: '#A9C4FF', O: '#7BE09A', T: '#FF8A6B', P: '#CDB4FF' }[t]);
       // billing block
       x.textAlign = 'center'; x.fillStyle = '#FFF6E8'; if (name) { x.font = '800 46px ' + F; x.fillText('Starring ' + name, W / 2, 1150, 980); }
       x.font = '600 35px ' + F; x.fillText(M.tag, W / 2, name ? 1214 : 1186, 980);
@@ -363,6 +388,7 @@
   // For talk.js: change mode, open the poster, turn the tyre to a day (within the wheel's own limits)
   window.seWorlds = {
     set: function (m) { if (MODES[m]) set(m); }, name: function (m) { return MODES[m] ? MODES[m].name : 'Classic'; },
+    refresh: function () { still = {}; draw(); run(); },   // photos.js: the picture has arrived
     poster: function () { posterBtn.click(); }, turnTo: function (k) { if (mode !== 'classic' && k >= -365 && k <= 730) { api.setOffset(k); if (api.repaint) api.repaint(); } }
   };
   set(mode, true);

@@ -131,6 +131,9 @@
     /* --- things to do --- */
     var world = window.seWorlds; m = q.match(/\b(camp|sauce|space|monster|goanna|pit|waste ?land|western|cowboy)\b/);
     if (world && m && /\b(mode|change|switch|go|put|make it|show me|give me|movie|look)\b/.test(q)) { x = { sauce: 'camp', goanna: 'monster', wasteland: 'waste', 'waste land': 'waste', western: 'west', cowboy: 'west' }[m[1]] || m[1]; return { say: 'Done. ' + world.name(x) + ' it is.', open: function () { world.set(x); } }; }
+    // "change the background to Paris" (photos.js)
+    x = window.sePhotos && /\b(background|mode|change|switch|picture)\b/.test(q) && window.sePhotos.find(q);
+    if (world && x) return { say: 'Done. ' + world.name(x) + ' it is.', open: function () { world.set(x); } };
     if (/\bposter\b/.test(q) && world) return { say: 'Lights, camera, smoko. Here\u2019s your poster.', open: world.poster };
 
     /* --- music: "play cold chisel" opens the Music page with it ready to go. A tap is still needed: phones block pages that open an app by themselves --- */
