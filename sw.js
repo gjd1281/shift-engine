@@ -11,7 +11,7 @@
      else
 */
 
-var VERSION = 'v30-2026-12-23';  // v10: stats.js (GoatCounter visitor counter); v11: stats.js?v=2 tap events + launch page; v12: stats.js?v=3 private stats panel; v13: stats.js?v=4 first-use + paid funnel; v14: wheelspin.js (spin the wheel); v15: Shift From Hell in Crib; v16: wheelspin.js?v=2 de-glitch; v17: stats.js?v=5 counts Home Screen opens; v18: paywall.js?v=3 code box during the trial; v19: Pit Boss in Crib; v20: date shows in the wheel centre, builder dates spaced; v21: paywall.js?v=4 crew unlock code; v22: launch page headline + wheel clip; v23: wheeldates.js?v=4 weekdays survive slow spins; v25: hometools.js (Am I home? + quick setup), daylight-saving date fix; v26: worlds.js + scenes.js + scenes2.js (tyre, movie modes, poster), mates.js (help lines), talk.js (ask Dusty), fit.js (gym + tucker), tunes.js (music links), paywall.js?v=7 (trial card), wheelspin.js?v=3, hometools.js?v=2
+var VERSION = 'v31-2026-12-25';  // v10: stats.js (GoatCounter visitor counter); v11: stats.js?v=2 tap events + launch page; v12: stats.js?v=3 private stats panel; v13: stats.js?v=4 first-use + paid funnel; v14: wheelspin.js (spin the wheel); v15: Shift From Hell in Crib; v16: wheelspin.js?v=2 de-glitch; v17: stats.js?v=5 counts Home Screen opens; v18: paywall.js?v=3 code box during the trial; v19: Pit Boss in Crib; v20: date shows in the wheel centre, builder dates spaced; v21: paywall.js?v=4 crew unlock code; v22: launch page headline + wheel clip; v23: wheeldates.js?v=4 weekdays survive slow spins; v25: hometools.js (Am I home? + quick setup), daylight-saving date fix; v26: worlds.js + scenes.js + scenes2.js (tyre, movie modes, poster), mates.js (help lines), talk.js (ask Dusty), fit.js (gym + tucker), tunes.js (music links), paywall.js?v=7 (trial card), wheelspin.js?v=3, hometools.js?v=2
 var CACHE = 'shift-engine-' + VERSION;
 
 var ASSETS = [
@@ -25,7 +25,7 @@ var ASSETS = [
   './hometools.js?v=3',
   './scenes.js?v=1',
   './scenes2.js?v=1',
-  './worlds.js?v=3',
+  './worlds.js?v=4',
   './mates.js?v=3',
   './fit.js?v=3',
   './talk.js?v=4',
@@ -39,7 +39,7 @@ var ASSETS = [
   './fonts/space.woff2',
   './fonts/monster.woff2',
   './wheeldates.js?v=5',
-  './holidays.js?v=2',
+  './holidays.js?v=3',
   './weather.js?v=1',
   './stats.js?v=5',
   './wheelspin.js?v=3',

@@ -731,7 +731,10 @@
     var t0 = window.SE_WHEEL_BASE ? new Date(window.SE_WHEEL_BASE.getTime()) : today(), vh = window.innerHeight, vw = window.innerWidth, half = CFG.badgeSize / 2;
 
     for (var i = 0; i < cells.length; i++) {
-      var d = addDays(t0, i);            // cell 0 = today, then clockwise
+      // The label carries its exact date (index.html, data-d). Half the ring is now behind the marker,
+      // so counting clockwise from today would put leave on the wrong squares (25 Dec 2026).
+      var tag = cells[i].closest && cells[i].closest('[data-d]');
+      var d = tag ? new Date(tag.getAttribute('data-d')) : addDays(t0, i);
       var rec = dateIndex[iso(d)];
       if (!rec) continue;
 

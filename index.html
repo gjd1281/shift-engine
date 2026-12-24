@@ -1056,7 +1056,11 @@
   // Spin support: the day at the pointer, and segment i's date counted forward from it.
   // Built with new Date(y,m,d+n) (not +n*dayMs) so daylight-saving days can't slip a date.
   const wheelBase=()=>{const t=today();return new Date(t.getFullYear(),t.getMonth(),t.getDate()+wheelOff)};
-  const dateForB=i=>{const b=wheelBase();let d=i-idxFor(b);if(d<0)d+=pattern.length;return new Date(b.getFullYear(),b.getMonth(),b.getDate()+d)};
+  // 25 Dec 2026, Gavin: "The dates are wrong". The ring used to run a full cycle FORWARD from the marker,
+  // so the square before Sat 26 Dec read Fri 22 (January). Now half the ring is behind the marker and half
+  // ahead, so its neighbours are always yesterday and tomorrow. The jump sits at the bottom (seam line).
+  const ringAhead=()=>Math.floor(pattern.length/2);   // days shown ahead of the marker; the rest are behind it
+  const dateForB=i=>{const b=wheelBase(),n=pattern.length;let d=((i-idxFor(b))%n+n)%n;if(d>ringAhead())d-=n;return new Date(b.getFullYear(),b.getMonth(),b.getDate()+d)};
   const fmt=d=>d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
   const money=n=>'$'+n.toLocaleString('en-AU',{minimumFractionDigits:0,maximumFractionDigits:0});
   const money2=n=>'$'+n.toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1157,6 +1161,10 @@
            '" text-anchor="middle" dominant-baseline="central" class="'+(i===ti?'now':'')+'">'+
            dateForB(i).getDate()+'</text></g>';   // spin: dates run forward from the pointer day
     });
+    // Seam: where the last day ahead meets the oldest day behind. A line there shows the dates don't run on.
+    const sa=(-90+(ti+ringAhead()+1)*stepA)*Math.PI/180,sx=Math.cos(sa),sy=Math.sin(sa);
+    g+='<line class="wheelSeam" x1="'+(150+86*sx).toFixed(1)+'" y1="'+(150+86*sy).toFixed(1)+'" x2="'+(150+138*sx).toFixed(1)+'" y2="'+(150+138*sy).toFixed(1)+
+       '" stroke="#EFE8DC" stroke-width="1.6" stroke-dasharray="3 3" opacity=".75"/>';
     g+='</g>';
     let hub='';
     if(T.team) hub='<circle cx="150" cy="150" r="76" fill="none" stroke="'+T.p1+'" stroke-width="4"/>'+
@@ -1227,6 +1235,21 @@
     setOffset:k=>{wheelOff=k;window.SE_WHEEL_BASE=wheelOff?wheelBase():null;drawRing();renderCore();},
     preview:k=>{if(k) offsetCore(k); else {const o=wheelOff;wheelOff=0;renderCore();wheelOff=o;}}
   };
+  /* Always come back to the real today (25 Dec 2026). The wheel used to stay on whatever day it was last
+     turned to, and an app left open overnight kept yesterday at the marker. Now it resets when the date
+     changes, or when the app is reopened after 2 minutes away. */
+  let dayShown=today().getTime(),awayAt=0;
+  function freshDay(){
+    const changed=today().getTime()!==dayShown;
+    if(!changed&&!(awayAt&&Date.now()-awayAt>120000&&wheelOff))return;
+    dayShown=today().getTime();
+    window.seWheel.setOffset(0);
+    if(window.seWheel.repaint)window.seWheel.repaint();
+    if(changed&&window.seHomeTools)window.seHomeTools();
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)awayAt=Date.now();else{freshDay();awayAt=0;}});
+  window.addEventListener('pageshow',freshDay);
+  setInterval(()=>{if(!document.hidden)freshDay()},30000);
   /* Hook for hometools.js ("Am I home?" + quick setup, 23 Dec 2026).
      set(i,k) = use preset i with today on square k: Day 1 goes k days back. */
   window.seRoster={
@@ -2316,7 +2339,7 @@
 <script src="attachments.js"></script>
 <script src="crib-banter.js"></script>
 <script src="crib.js"></script>
-<script src="wheeldates.js?v=5"></script><script src="holidays.js?v=2"></script>
+<script src="wheeldates.js?v=5"></script><script src="holidays.js?v=3"></script>
 <script src="wheelspin.js?v=3"></script><!-- 15 Dec 2026: spin the wheel to look ahead -->
 <script src="growth.js?v=3"></script>
 <script src="paywall.js?v=9"></script><!-- before hometools.js, which tells new people how long it is free -->
@@ -2331,6 +2354,6 @@
      this phone. Off-site script: sw.js lets it straight through (never cached). -->
 <!-- data-events (15 Dec "Do all"): "Send to a mate" taps and Unlock (buy) taps, counted as events -->
 <script src="stats.js?v=5" data-funnel="shift-engine" data-title=".brand" data-events='{".gr-share":"se-send-to-mate",".pw-btn":"se-unlock-buy","#htOpen":"se-quick-setup-opened","#htYes":"se-quick-setup-done","#htSend":"se-am-i-home-sent","[data-sub=\"hell\"]":"se-crib-shift-from-hell","[data-sub=\"boss\"]":"se-crib-pit-boss",".wd-talk,.tk-classic":"se-talk","[data-tab=\"fit\"]":"se-fit",".tn-open":"se-music",".wd-poster":"se-poster"}'></script>
-<script src="worlds.js?v=3"></script><script src="fit.js?v=3"></script><script src="mates.js?v=3"></script><script src="talk.js?v=4"></script><script src="tunes.js?v=3"></script><script src="hud.js?v=2"></script><script src="backup.js?v=1"></script><!-- 23 Dec 2026: the tyre, the worlds, poster maker. Last, so it can place everything above -->
+<script src="worlds.js?v=4"></script><script src="fit.js?v=3"></script><script src="mates.js?v=3"></script><script src="talk.js?v=4"></script><script src="tunes.js?v=3"></script><script src="hud.js?v=2"></script><script src="backup.js?v=1"></script><!-- 23 Dec 2026: the tyre, the worlds, poster maker. Last, so it can place everything above -->
 <script data-goatcounter="https://duffsway.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 

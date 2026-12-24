@@ -240,7 +240,7 @@
   // Show the world for the day k days from today
   function show(k) {
     showing = k; if (mode === 'classic') return;
-    var t = kind(k), M = MODES[mode], w = k ? { n: '', a: WORD[t].split(' ')[0], b: WORD[t].split(' ')[1] || (t === 'O' ? 'that day' : ''), sub: day(k).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/,/g, '') } : story();
+    var t = kind(k), M = MODES[mode], w = k ? { n: '', a: WORD[t].split(' ')[0], b: WORD[t].split(' ')[1] || (t === 'O' ? 'that day' : ''), sub: (k === 1 ? 'Tomorrow, ' : k === -1 ? 'Yesterday, ' : '') + day(k).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/,/g, '') } : story();
     if (t === 'O' && RO.typeOn(day(k)) !== 'O') {          // rostered on, but leave is booked: say so in both places
       if (k) w.a = 'On leave'; $('coreBig').textContent = 'Leave'; $('coreBig').style.color = 'var(--home)';
     }
